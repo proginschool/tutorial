@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний урок: Цикл for та range() у Python</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .section-block, .task-block {
+            transition: all 0.3s ease;
+        }
+        .task-done {
+            border-color: #10b981 !important;
+            background-color: #f0fdf4 !important;
+        }
+        .editor-container {
+            position: relative;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            border: 2px solid #374151;
+        }
+        .editor-container:focus-within {
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+        }
+        .code-highlight, .code-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0.875rem 1rem;
+            margin: 0;
+            border: none;
+            font-size: 0.875rem;
+            line-height: 1.55;
+            white-space: pre;
+            overflow: auto;
+            tab-size: 4;
+        }
+        .code-input {
+            color: transparent;
+            background: transparent;
+            caret-color: #ffffff;
+            z-index: 10;
+            resize: none;
+            outline: none;
+        }
+        .code-highlight {
+            color: #d4d4d4;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hl-keyword { color: #c586c0; font-weight: 700; }
+        .hl-function { color: #dcdcaa; }
+        .hl-string { color: #ce9178; }
+        .hl-number { color: #b5cea8; }
+        .hl-comment { color: #6a9955; font-style: italic; }
+        .hl-bool { color: #569cd6; font-weight: 700; }
+
+        .success-anim {
+            animation: bounce-success 0.5s ease;
+            color: #059669;
+            font-weight: 800;
+        }
+        @keyframes bounce-success {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #0d9488;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-md w-full px-4 py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <a href="index.html" class="font-semibold text-sm sm:text-base text-teal-700 hover:text-teal-900 flex items-center gap-1">
+                    <span>←</span> <span>Головне меню</span>
+                </a>
+                <span class="text-gray-300">|</span>
+                <a href="while_loop.html" class="text-xs sm:text-sm font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1 rounded-lg transition">
+                    ← Цикл <code>while</code>
+                </a>
+                <a href="lists.html" class="text-xs sm:text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition">
+                    Списки →
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 max-w-xs sm:max-w-sm">
+                <span class="font-bold text-xs sm:text-sm text-gray-600 hidden md:inline">Прогрес:</span>
+                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="progress-bar" class="bg-gradient-to-r from-teal-600 to-emerald-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="steps-counter" class="text-xs font-bold text-gray-500 whitespace-nowrap">0/16</span>
+            </div>
+
+            <div class="font-bold text-sm sm:text-base text-teal-800 bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-lg whitespace-nowrap shadow-inner">
+                Бали: <span id="score-counter">0</span>/100
+            </div>
+        </div>
+    </header>
+
+    <!-- Pyodide Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/95 z-[60] flex flex-col items-center justify-center px-5 text-center">
+        <div class="loader mb-4"></div>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Завантаження інтерактивного середовища Python...</h2>
+        <p class="text-sm text-gray-500 mt-2 max-w-md">Готуємо інтерпретатор Pyodide прямо у браузері. Зазвичай це займає 2–5 секунд.</p>
+    </div>
+
+    <main class="max-w-5xl mx-auto mt-8 px-4 space-y-10">
+
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Цикл <code>for</code> та функція <code>range()</code> 🔁</h1>
+            <p class="text-lg text-gray-600">Перебір числових діапазонів, послідовностей та повторення команд</p>
+        </div>
+
+        <!-- =====================================================================
+             ЧАСТИНА 1: АНАТОМІЯ ЦИКЛУ FOR, ФУНКЦІЯ RANGE() ТА АНАЛІЗ КОДУ
+             ===================================================================== -->
+        <section id="part-1" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-teal-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-teal-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">1</span>
+                    <span>Як працює цикл <code>for</code> та генератор <code>range()</code></span>
+                </h2>
+                <span class="text-xs font-bold text-teal-800 bg-teal-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія + Візуальний розбір -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-teal-50 p-5 rounded-xl border border-teal-200">
+                        <h3 class="font-bold text-teal-950 text-lg mb-2">🧠 Головна перевага <code>for</code> над <code>while</code></h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            У циклі <code>while</code> ми мусили вручну створювати змінну до циклу, писати умову і не забувати збільшувати змінну <code>i += 1</code>. Цикл <code>for</code> у парі з функцією <code>range()</code> робить <strong>усе це автоматично</strong>!
+                        </p>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed">
+                            Змінна циклу (наприклад, <code>i</code> або <code>x</code>) сама по черзі приймає кожне значення із заданої послідовності.
+                        </p>
+                    </div>
+
+                    <div class="bg-amber-50 p-4 rounded-xl border-l-4 border-amber-500 text-sm text-amber-950">
+                        ⚠️ <strong>ГОЛОВНЕ ПРАВИЛО <code>range()</code>, ЯКЕ ТРЕБА ЗАПАМ'ЯТАТИ:</strong><br>
+                        Кінцева (права) межа у функції <code>range()</code> <strong>НІКОЛИ НЕ ВХОДИТЬ</strong> до послідовності! Python зупиняється за один крок до неї. Наприклад, <code>range(1, 5)</code> дає числа <code>1, 2, 3, 4</code> (без п'ятірки!).
+                    </div>
+                </div>
+
+                <!-- Анатомія запису -->
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2 flex justify-between">
+                        <span>Анатомія циклу for</span>
+                        <span class="text-teal-400">Python 3</span>
+                    </div>
+                    <div class="leading-relaxed">
+                        <div><span class="hl-keyword">for</span> <span class="text-blue-300">i</span> <span class="hl-keyword">in</span> <span class="hl-function">range</span>(<span class="hl-number">1</span>, <span class="hl-number">4</span>)<span class="text-red-400 font-bold">:</span></div>
+                        <div class="bg-white/5 border-l-2 border-teal-400 pl-3 py-1 my-1">
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-function">print</span>(<span class="text-blue-300">i</span>) <span class="hl-comment"># Виведе: 1, 2, 3</span></div>
+                        </div>
+                        <div><span class="hl-function">print</span>(<span class="hl-string">"Готово!"</span>)</div>
+                    </div>
+                    <div class="pt-3 border-t border-gray-700 font-sans text-xs text-gray-300 space-y-1">
+                        <div>• <code class="text-purple-300">for</code> та <code class="text-purple-300">in</code> — службові слова («для кожного ... у ...»)</div>
+                        <div>• <code class="text-blue-300">i</code> — змінна циклу (автоматично змінює значення)</div>
+                        <div>• <code class="text-yellow-200">range(1, 4)</code> — генерує числа від 1 до 3</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Три обличчя функції range() -->
+            <div class="space-y-3">
+                <h3 class="font-bold text-gray-900 text-base sm:text-lg">📐 Три способи викликати функцію <code>range()</code>:</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border-2 border-teal-100 shadow-sm">
+                        <div class="text-xs font-extrabold uppercase text-teal-700 bg-teal-50 inline-block px-2 py-0.5 rounded mb-2">1 аргумент: range(stop)</div>
+                        <div class="font-mono font-bold text-base text-gray-900 mb-1">range(4)</div>
+                        <p class="text-xs text-gray-600 mb-2">Рахує <strong>від 0</strong> до <code>stop - 1</code> з кроком <code>+1</code>. Виконує цикл рівно 4 рази:</p>
+                        <div class="flex gap-1.5 font-mono text-sm font-bold">
+                            <span class="bg-teal-600 text-white px-2.5 py-1 rounded">0</span>
+                            <span class="bg-teal-600 text-white px-2.5 py-1 rounded">1</span>
+                            <span class="bg-teal-600 text-white px-2.5 py-1 rounded">2</span>
+                            <span class="bg-teal-600 text-white px-2.5 py-1 rounded">3</span>
+                            <span class="bg-red-100 text-red-500 line-through px-2.5 py-1 rounded" title="4 не входить">4</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border-2 border-blue-100 shadow-sm">
+                        <div class="text-xs font-extrabold uppercase text-blue-700 bg-blue-50 inline-block px-2 py-0.5 rounded mb-2">2 аргументи: range(start, stop)</div>
+                        <div class="font-mono font-bold text-base text-gray-900 mb-1">range(2, 6)</div>
+                        <p class="text-xs text-gray-600 mb-2">Рахує <strong>від start (включно)</strong> до <code>stop (не включно)</code> з кроком <code>+1</code>:</p>
+                        <div class="flex gap-1.5 font-mono text-sm font-bold">
+                            <span class="bg-blue-600 text-white px-2.5 py-1 rounded">2</span>
+                            <span class="bg-blue-600 text-white px-2.5 py-1 rounded">3</span>
+                            <span class="bg-blue-600 text-white px-2.5 py-1 rounded">4</span>
+                            <span class="bg-blue-600 text-white px-2.5 py-1 rounded">5</span>
+                            <span class="bg-red-100 text-red-500 line-through px-2.5 py-1 rounded" title="6 не входить">6</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border-2 border-purple-100 shadow-sm">
+                        <div class="text-xs font-extrabold uppercase text-purple-700 bg-purple-50 inline-block px-2 py-0.5 rounded mb-2">3 аргументи: range(start, stop, step)</div>
+                        <div class="font-mono font-bold text-base text-gray-900 mb-1">range(1, 9, 2)</div>
+                        <p class="text-xs text-gray-600 mb-2">Додає <code>step</code> на кожному кроці. Для зворотного рахунку крок має бути <strong>від'ємним</strong> (напр. <code>-1</code>):</p>
+                        <div class="flex gap-1.5 font-mono text-sm font-bold">
+                            <span class="bg-purple-600 text-white px-2.5 py-1 rounded">1</span>
+                            <span class="bg-purple-600 text-white px-2.5 py-1 rounded">3</span>
+                            <span class="bg-purple-600 text-white px-2.5 py-1 rounded">5</span>
+                            <span class="bg-purple-600 text-white px-2.5 py-1 rounded">7</span>
+                            <span class="bg-red-100 text-red-500 line-through px-2.5 py-1 rounded" title="9 не входить">9</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.1: Інтерактивний конструктор range() з візуальною шкалою (4 бали) -->
+            <div id="task-f-sim-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔬 Вправа 1.1. Інтерактивний конструктор <code>range(start, stop, step)</code></h3>
+                    <span id="badge-f-sim-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Експериментуй із параметрами <code>start</code>, <code>stop</code> та <code>step</code> (спробуй також від'ємний крок, наприклад: <code>start = 5</code>, <code>stop = 0</code>, <code>step = -1</code>) та натисни <strong>«▶ Згенерувати послідовність»</strong>!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-5 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-sm space-y-3">
+                        <div class="grid grid-cols-3 gap-2 font-sans text-xs">
+                            <label>
+                                <span class="text-gray-400 block mb-1">start (початок)</span>
+                                <input id="fsim1-start" type="number" min="-20" max="30" value="1" class="w-full bg-gray-800 text-white border border-gray-600 rounded px-2 py-1.5 text-center font-mono">
+                            </label>
+                            <label>
+                                <span class="text-gray-400 block mb-1">stop (межа)</span>
+                                <input id="fsim1-stop" type="number" min="-20" max="30" value="8" class="w-full bg-gray-800 text-white border border-gray-600 rounded px-2 py-1.5 text-center font-mono">
+                            </label>
+                            <label>
+                                <span class="text-gray-400 block mb-1">step (крок)</span>
+                                <input id="fsim1-step" type="number" min="-10" max="10" value="2" class="w-full bg-gray-800 text-white border border-gray-600 rounded px-2 py-1.5 text-center font-mono">
+                            </label>
+                        </div>
+                        <div class="bg-black/40 p-2.5 rounded border border-gray-700 text-xs sm:text-sm">
+                            <span class="hl-keyword">for</span> x <span class="hl-keyword">in</span> <span class="hl-function">range</span>(<span id="fsim1-lbl-start" class="hl-number">1</span>, <span id="fsim1-lbl-stop" class="hl-number">8</span>, <span id="fsim1-lbl-step" class="hl-number">2</span>):<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-function">print</span>(x)
+                        </div>
+                        <button onclick="runRangeVisualizer()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-sans font-bold py-2 px-4 rounded-lg text-sm transition shadow">▶ Згенерувати послідовність</button>
+                    </div>
+
+                    <div class="md:col-span-7 bg-white p-4 rounded-xl border border-gray-200 min-h-[160px] flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-gray-500 uppercase mb-2">Числова стрічка (які числа потрапили в цикл):</div>
+                            <div id="fsim1-chips" class="flex flex-wrap gap-2 py-2">
+                                <span class="text-xs text-gray-400">Натисни кнопку зліва, щоб побачити згенеровані числа...</span>
+                            </div>
+                        </div>
+                        <div id="fsim1-summary" class="text-xs bg-teal-50 text-teal-900 border border-teal-200 rounded-lg p-2.5 mt-3">
+                            Підказка: спробуй різні комбінації чисел!
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.2: Тренажер читання коду з простими змінними (8 балів) -->
+            <div id="task-f-trace-1" class="task-block bg-teal-50/50 p-5 rounded-xl border-2 border-teal-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-teal-950">🕵️ Вправа 1.2. Тренажер аналізу коду: які числа видасть <code>for</code>?</h3>
+                    <span id="badge-f-trace-1" class="text-xs font-bold bg-teal-100 text-teal-800 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Проаналізуй три короткі фрагменти коду. Уважно дивись на кількість аргументів у <code>range()</code> та вираз всередині <code>print()</code>!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Код А -->
+                    <div class="bg-white p-4 rounded-xl border border-teal-200 shadow-sm">
+                        <div class="text-xs font-bold text-teal-700 uppercase mb-2">Код А: Один аргумент</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>for k in range(4):
+    print(k)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яку послідовність чисел виведе цей код?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_a" value="1_2_3_4"> <code>1, 2, 3, 4</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_a" value="0_1_2_3"> <code>0, 1, 2, 3</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_a" value="0_1_2_3_4"> <code>0, 1, 2, 3, 4</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_a" value="1_2_3"> <code>1, 2, 3</code></label>
+                        </div>
+                    </div>
+
+                    <!-- Код Б -->
+                    <div class="bg-white p-4 rounded-xl border border-teal-200 shadow-sm">
+                        <div class="text-xs font-bold text-blue-700 uppercase mb-2">Код Б: Три аргументи з кроком</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>for x in range(3, 12, 3):
+    print(x)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Пам'ятай про праву межу <code>12</code>! Що буде виведено?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_b" value="3_6_9_12"> <code>3, 6, 9, 12</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_b" value="3_6_9"> <code>3, 6, 9</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_b" value="3_4_5_6_7_8_9_10_11"> Усі числа від 3 до 11</label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_b" value="6_9_12"> <code>6, 9, 12</code></label>
+                        </div>
+                    </div>
+
+                    <!-- Код В -->
+                    <div class="bg-white p-4 rounded-xl border border-teal-200 shadow-sm">
+                        <div class="text-xs font-bold text-purple-700 uppercase mb-2">Код В: Обчислення в циклі</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>for n in range(1, 4):
+    a = n * 10
+    print(a)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Які значення змінної <code>a</code> з'являться на екрані?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_c" value="10_20_30_40"> <code>10, 20, 30, 40</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_c" value="0_10_20_30"> <code>0, 10, 20, 30</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_c" value="10_20_30"> <code>10, 20, 30</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="ft1_c" value="30"> Лише <code>30</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFTrace1()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз коду</button>
+                <div id="feedback-f-trace-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 1.3: Тест на підступні пастки range() (8 балів) -->
+            <div id="task-f-quiz-1" class="task-block bg-yellow-50/70 p-5 rounded-xl border-2 border-yellow-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-yellow-950">🎯 Вправа 1.3. Тест-перевірка: підступні ситуації з <code>range()</code></h3>
+                    <span id="badge-f-quiz-1" class="text-xs font-bold bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">1. Як правильно записати цикл, щоб перебрати числа від <code>1</code> до <code>n</code> ВКЛЮЧНО?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="r_n"> <code>for i in range(n):</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="r_1_n"> <code>for i in range(1, n):</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="r_1_n1"> <code>for i in range(1, n + 1):</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="r_0_n1"> <code>for i in range(0, n + 1):</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">2. Які числа виведе зворотний цикл <code>for i in range(5, 1, -1):</code>?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="5_4_3_2_1"> <code>5, 4, 3, 2, 1</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="5_4_3_2"> <code>5, 4, 3, 2</code> (бо права межа <code>1</code> не входить!)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="4_3_2_1"> <code>4, 3, 2, 1</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="none"> Жодного числа</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">3. Скільки разів виконається цикл <code>for i in range(7, 2):</code> (без третього аргументу)?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="5"> 5 разів (для чисел <code>7, 6, 5, 4, 3</code>)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="6"> 6 разів (від 7 до 2 включно)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="0"> 0 разів (жодного разу, бо стандартний крок <code>+1</code> не може дійти від 7 до 2)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="err"> Виникне помилка виконання <code>ValueError</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">4. Скільки разів на екрані з'явиться слово <code>"Привіт"</code>?</p>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2 rounded mb-2"><code>for i in range(10, 16, 2):
+    print("Привіт")</code></pre>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_4" value="6"> 6 разів</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_4" value="4"> 4 рази (для 10, 12, 14, 16)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_4" value="3"> 3 рази (для значень <code>i = 10, 12, 14</code>, бо 16 не входить)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_4" value="1"> Жодного, бо в <code>print()</code> немає змінної <code>i</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFQuiz1()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити відповіді тесту</button>
+                <div id="feedback-f-quiz-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 2: ЛАБОРАТОРІЯ ДЕБАГІНГУ — ВИПРАВЛЕННЯ ПОМИЛОК У КОДАХ З FOR
+             ===================================================================== -->
+        <section id="part-2" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-rose-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-rose-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">2</span>
+                    <span>Пошук та виправлення помилок у циклах <code>for</code></span>
+                </h2>
+                <span class="text-xs font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- БАГ 1: Загублена права межа -->
+            <div id="task-f-bug-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.1. Баг №1: Загублене останнє число (Права межа <code>range</code>)</h3>
+                    <span id="badge-f-bug-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> вивести всі цілі числа від <code>1</code> до <code>6</code> включно (<code>1, 2, 3, 4, 5, 6</code>). <br>
+                    <strong>Що пішло не так:</strong> автор забув, що права межа в <code>range(1, 6)</code> не входить, тому число <code>6</code> загубилося! Виправ код.
+                </p>
+                <div class="editor-container" style="height: 115px;">
+                    <pre id="f-bug-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-bug-1-editor" class="code-input font-mono" spellcheck="false">for i in range(1, 6):
+    print(i)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('f-bug-1-editor', 'f-bug-1-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFBug1()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('f-bug-1-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="f-bug-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-bug-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 2: Множення на 0 через range(n) -->
+            <div id="task-f-bug-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.2. Баг №2: Підступний нуль при множенні</h3>
+                    <span id="badge-f-bug-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> обчислити добуток чисел від <code>1</code> до <code>4</code> включно (тобто <code>1 * 2 * 3 * 4 = 24</code>) і вивести <code>24</code>. <br>
+                    <strong>Що пішло не так:</strong> учень написав <code>range(4)</code>, яке починається з <code>0</code>! На першому ж кроці добуток помножився на <code>0</code> і став нулем назавжди (та ще й не дійшов до <code>4</code>). Виправ аргументи <code>range(...)</code>!
+                </p>
+                <div class="editor-container" style="height: 140px;">
+                    <pre id="f-bug-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-bug-2-editor" class="code-input font-mono" spellcheck="false">p = 1
+for i in range(4):
+    p = p * i
+print(p)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('f-bug-2-editor', 'f-bug-2-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFBug2()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('f-bug-2-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="f-bug-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-bug-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 3: Німий зворотний цикл -->
+            <div id="task-f-bug-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.3. Баг №3: Німий зворотний цикл (Де крок <code>-1</code> і де одиниця?)</h3>
+                    <span id="badge-f-bug-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> вивести числа у зворотному порядку від <code>5</code> до <code>1</code> включно (<code>5, 4, 3, 2, 1</code>). <br>
+                    <strong>Що пішло не так:</strong> запис <code>range(5, 1)</code> взагалі нічого не виводить, бо за замовчуванням крок дорівнює <code>+1</code>! А щоб число <code>1</code> теж увійшло у зворотний діапазон, якою має бути права межа? Виправ рядок із <code>range()</code>.
+                </p>
+                <div class="editor-container" style="height: 115px;">
+                    <pre id="f-bug-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-bug-3-editor" class="code-input font-mono" spellcheck="false">for k in range(5, 1):
+    print(k)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('f-bug-3-editor', 'f-bug-3-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFBug3()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('f-bug-3-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="f-bug-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-bug-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 4: Зайвий відступ у print(s) -->
+            <div id="task-f-bug-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.4. Баг №4: Зайвий відступ у <code>print(s)</code></h3>
+                    <span id="badge-f-bug-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> знайти суму чисел від <code>1</code> до <code>5</code> включно і вивести <strong>лише одне підсумкове число</strong> (<code>15</code>). <br>
+                    <strong>Що пішло не так:</strong> команда <code>print(s)</code> записана з відступом у 4 пробіли, тому вона виконується на кожному кроці циклу і друкує всі проміжні суми (<code>1, 3, 6, 10, 15</code>). Прибери зайвий відступ перед <code>print(s)</code>!
+                </p>
+                <div class="editor-container" style="height: 140px;">
+                    <pre id="f-bug-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-bug-4-editor" class="code-input font-mono" spellcheck="false">s = 0
+for x in range(1, 6):
+    s = s + x
+    print(s)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('f-bug-4-editor', 'f-bug-4-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFBug4()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('f-bug-4-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="f-bug-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-bug-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 3: АЛГОРИТМІЧНІ ШАБЛОНИ З ЦИКЛОМ FOR
+             ===================================================================== -->
+        <section id="part-3" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-indigo-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-indigo-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">3</span>
+                    <span>Алгоритмічні шаблони з <code>for</code></span>
+                </h2>
+                <span class="text-xs font-bold text-indigo-900 bg-indigo-100 px-3 py-1 rounded-full">15 балів</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Шаблон 1 -->
+                <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-indigo-200 text-indigo-900 px-2.5 py-0.5 rounded">Шаблон 1</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Суматор (<code>s = 0</code>) та Добуток (<code>p = 1</code>)</h3>
+                        <p class="text-xs text-gray-700 mb-3">
+                            Для додавання початкове значення скарбнички ставимо <code>0</code>, а для множення (наприклад, факторіал <code>n!</code>) — обов'язково <code>1</code>!
+                        </p>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>s = 0
+p = 1
+for i in range(1, n + 1):
+    s += i      # сума 1 + 2 + ... + n
+    p *= i      # добуток 1 * 2 * ... * n</code></pre>
+                </div>
+
+                <!-- Шаблон 2 -->
+                <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-emerald-200 text-emerald-900 px-2.5 py-0.5 rounded">Шаблон 2</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Умова <code>if</code> всередині циклу <code>for</code></h3>
+                        <p class="text-xs text-gray-700 mb-3">
+                            Дозволяє відбирати лише ті числа з діапазону, які підходять під умову (наприклад, дільники числа <code>n</code> або кратні 3).
+                        </p>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>count = 0
+for d in range(1, n + 1):
+    if n % d == 0:  # якщо d є дільником n
+        count += 1  # рахуємо його!
+print(count)</code></pre>
+                </div>
+
+                <!-- Шаблон 3 -->
+                <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded">Шаблон 3</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Зчитування <code>n</code> чисел з клавіатури</h3>
+                        <p class="text-xs text-gray-700 mb-3">
+                            Спочатку зчитуємо кількість предметів/чисел <code>n</code>, а потім у циклі <code>range(n)</code> викликаємо <code>input()</code> рівно <code>n</code> разів!
+                        </p>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>n = int(input())  # скільки буде чисел
+total = 0
+for i in range(n):
+    x = int(input()) # чергове число
+    total += x
+print(total)</code></pre>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.1: Симулятор фільтрації та суматора (4 бали) -->
+            <div id="task-f-sim-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔍 Вправа 3.1. Інтерактивна лабораторія: пошук дільників числа у <code>for</code></h3>
+                    <span id="badge-f-sim-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Введи число <code>n</code> (наприклад, <code>12</code> або <code>17</code>) і натисни кнопку, щоб побачити, як цикл <code>for d in range(1, n + 1):</code> перевіряє кожне число умовою <code>if n % d == 0:</code>.
+                </p>
+                <div class="flex flex-wrap items-end gap-3">
+                    <label class="text-xs font-bold text-gray-700">
+                        Число <code>n</code> (від 2 до 30):
+                        <input id="fsim2-num" type="number" min="2" max="30" value="12" class="block mt-1 w-32 rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm">
+                    </label>
+                    <button onclick="runDivisorsSim()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">▶ Перевірити всі дільники</button>
+                </div>
+                <div id="fsim2-result" class="hidden space-y-2"></div>
+            </div>
+
+            <!-- ВПРАВА 3.2: Аналіз коду з if, break та continue (6 балів) -->
+            <div id="task-f-trace-2" class="task-block bg-indigo-50/50 p-5 rounded-xl border-2 border-indigo-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-indigo-950">🧩 Вправа 3.2. Аналіз коду: умова в циклі, суматор та <code>continue</code></h3>
+                    <span id="badge-f-trace-2" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">1. Сума з умовою</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>s = 0
+for x in range(1, 6):
+    if x % 2 == 0:
+        s = s + x
+print(s)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведе ця програма?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="15"> <code>15</code> (1 + 2 + 3 + 4 + 5)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="6"> <code>6</code> (додаються лише парні: 2 + 4)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="12"> <code>12</code> (додаються 2 + 4 + 6)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="9"> <code>9</code> (додаються 1 + 3 + 5)</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">2. Дія <code>continue</code> та <code>break</code></div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>for i in range(1, 7):
+    if i == 2:
+        continue
+    if i == 5:
+        break
+    print(i)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Які числа виведе цей цикл?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="1_3_4"> <code>1, 3, 4</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="1_3_4_5"> <code>1, 3, 4, 5</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="1_3_4_6"> <code>1, 3, 4, 6</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="1"> Лише <code>1</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">3. Перебір рядка</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>k = 0
+for ch in "МАМА":
+    if ch == "А":
+        k += 1
+print(k)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Цикл <code>for</code> вміє перебирати літери в слові! Що виведе програма?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="4"> <code>4</code> (загальну кількість літер у слові)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="2"> <code>2</code> (кількість літер "А" у слові "МАМА")</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="1"> <code>1</code> (зупиниться на першій літері "А")</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="err"> Виникне помилка, бо немає <code>range()</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFTrace2()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-f-trace-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 3.3: Бліц-тест (5 балів) -->
+            <div id="task-f-quiz-2" class="task-block bg-amber-50/70 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">⚡ Вправа 3.3. Бліц-тест: перевірка логіки циклів <code>for</code></h3>
+                    <span id="badge-f-quiz-2" class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">1. Чому в циклі <code>for i in range(1, 6):</code> оператор <code>continue</code> НЕ викликає вічного циклу (на відміну від пастки у <code>while</code>)?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_1" value="auto"> Бо в циклі <code>for</code> перехід до наступного значення з <code>range()</code> відбувається автоматично на початку нового кроку</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_1" value="break"> Бо в циклі <code>for</code> команда <code>continue</code> працює так само, як <code>break</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_1" value="ignore"> Бо Python ігнорує <code>continue</code> всередині <code>for</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">2. Яке початкове значення треба задати змінній <code>p</code> перед циклом для обчислення добутку чисел?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_2" value="0"> <code>p = 0</code> (як і для суми)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_2" value="1"> <code>p = 1</code> (нейтральний елемент для множення, щоб добуток не перетворився на 0)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_2" value="none"> Змінну <code>p</code> до циклу створювати не потрібно</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">3. Скільки всього дільників має просте число (наприклад, <code>7</code> або <code>13</code>) на проміжку від <code>1</code> до <code>n</code> включно?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_3" value="1"> Лише 1 дільник (само себе)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_3" value="2"> Рівно 2 дільники (одиницю та само себе)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="fq2_3" value="0"> Жодного дільника (0)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFQuiz2()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Відповісти</button>
+                <div id="feedback-f-quiz-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 4: ПРАКТИЧНИЙ ТРЕНАЖЕР — 6 ОКРЕМИХ ВІДКРИТИХ ЗАДАЧ З FOR
+             ===================================================================== -->
+        <section id="part-4" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-emerald-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-emerald-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">4</span>
+                    <span>Практичні завдання</span>
+                </h2>
+                <span class="text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full">45 балів</span>
+            </div>
+
+            <!-- ЗАДАЧА 4.1 (5 балів) -->
+            <div id="task-f-prac-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 1 · Елементарний</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.1. Таблиця квадратів від 1 до N</h3>
+                    </div>
+                    <span id="badge-f-prac-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зчитай натуральне число <code>n = int(input())</code>. За допомогою циклу <code>for</code> та функції <code>range()</code> виведи <strong>квадрати всіх цілих чисел</strong> від <code>1</code> до <code>n</code> включно (тобто <code>i * i</code> або <code>i ** 2</code>), кожне з нового рядка.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>4</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>1<br>4<br>9<br>16</div>
+                    </div>
+                </div>
+                <div class="bg-teal-50/70 p-3 rounded-lg border border-teal-100 text-xs text-teal-950">
+                    💡 <strong>Підказка-алгоритм:</strong> використай <code>for i in range(1, n + 1):</code> і всередині виводь <code>print(i * i)</code>.
+                </div>
+                <div class="editor-container" style="height: 145px;">
+                    <pre id="f-prac-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-prac-1-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Виведи квадрати чисел від 1 до n включно:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkFPrac1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="f-prac-1-inp" type="text" value="4" class="w-20 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('f-prac-1-editor', 'f-prac-1-out', 'f-prac-1-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="f-prac-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-prac-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.2 (6 балів) -->
+            <div id="task-f-prac-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 2 · Базовий</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.2. Сума чисел на відрізку від A до B</h3>
+                    </div>
+                    <span id="badge-f-prac-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Програма отримує два цілі числа <code>a</code> та <code>b</code> (<code>a &lt;= b</code>), кожне з нового рядка. Знайди та виведи <strong>суму всіх цілих чисел від <code>a</code> до <code>b</code> включно</strong>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>3<br>6</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>18 <span class="text-gray-400 font-sans">(бо 3 + 4 + 5 + 6 = 18)</span></div>
+                    </div>
+                </div>
+                <div class="bg-teal-50/70 p-3 rounded-lg border border-teal-100 text-xs text-teal-950">
+                    💡 <strong>Підказка-алгоритм:</strong> створи <code>s = 0</code> до циклу. Пройдися циклом <code>for x in range(a, b + 1):</code>, додаючи <code>s += x</code>. Після циклу виведи <code>print(s)</code>.
+                </div>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="f-prac-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-prac-2-editor" class="code-input font-mono" spellcheck="false">a = int(input())
+b = int(input())
+# Обчисли та виведи суму чисел від a до b включно:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkFPrac2()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід (через пробіл):</span>
+                        <input id="f-prac-2-inp" type="text" value="3 6" class="w-24 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('f-prac-2-editor', 'f-prac-2-out', 'f-prac-2-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="f-prac-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-prac-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.3 (7 балів) -->
+            <div id="task-f-prac-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 3 · Базовий+</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.3. Числа, кратні 3</h3>
+                    </div>
+                    <span id="badge-f-prac-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">7 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зчитай натуральне число <code>n = int(input())</code> (<code>n &gt;= 3</code>). Виведи всі натуральні числа від <code>1</code> до <code>n</code> включно, які <strong>діляться на 3 без остачі</strong> (кожне з нового рядка).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>10</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>3<br>6<br>9</div>
+                    </div>
+                </div>
+                <div class="bg-teal-50/70 p-3 rounded-lg border border-teal-100 text-xs text-teal-950">
+                    💡 <strong>Підказка-алгоритм:</strong> можна використати крок 3: <code>for i in range(3, n + 1, 3):</code> або ж перебирати <code>range(1, n + 1)</code> і перевіряти умову <code>if i % 3 == 0:</code>.
+                </div>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="f-prac-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-prac-3-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Виведи всі числа від 1 до n, кратні 3:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkFPrac3()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="f-prac-3-inp" type="text" value="10" class="w-20 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('f-prac-3-editor', 'f-prac-3-out', 'f-prac-3-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="f-prac-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-prac-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.4 (8 балів) -->
+            <div id="task-f-prac-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 4 · Середній</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.4. Факторіал числа (<code>n!</code>)</h3>
+                    </div>
+                    <span id="badge-f-prac-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Факторіалом числа <code>n</code> (позначається <code>n!</code>) називається добуток усіх цілих чисел від <code>1</code> до <code>n</code> включно: <code>n! = 1 * 2 * 3 * ... * n</code> (а для <code>n = 0</code> факторіал дорівнює <code>1</code>). Зчитай ціле невід'ємне число <code>n = int(input())</code> та виведи значення <code>n!</code>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>5</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>120 <span class="text-gray-400 font-sans">(бо 1 * 2 * 3 * 4 * 5 = 120)</span></div>
+                    </div>
+                </div>
+                <div class="bg-teal-50/70 p-3 rounded-lg border border-teal-100 text-xs text-teal-950">
+                    💡 <strong>Підказка-алгоритм:</strong> задай до циклу <code>fact = 1</code>. У циклі <code>for i in range(1, n + 1):</code> множ <code>fact = fact * i</code>. Зверни увагу: якщо <code>n = 0</code>, цикл <code>range(1, 1)</code> просто не виконається жодного разу і програма правильно виведе початкове <code>1</code>!
+                </div>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="f-prac-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-prac-4-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+fact = 1
+# Обчисли факторіал числа n у циклі for:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkFPrac4()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="f-prac-4-inp" type="text" value="5" class="w-20 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('f-prac-4-editor', 'f-prac-4-out', 'f-prac-4-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="f-prac-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-prac-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.5 (9 балів) -->
+            <div id="task-f-prac-5" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 5 · Дослідницький</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.5. Підрахунок додатних чисел серед N введених</h3>
+                    </div>
+                    <span id="badge-f-prac-5" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">9 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Спочатку програма зчитує натуральне число <code>n = int(input())</code> — кількість чисел. Далі в наступних <code>n</code> рядках вводяться самі цілі числа (вони можуть бути додатними, від'ємними або нулем). Порахуй і виведи, <strong>скільки серед них строго додатних чисел</strong> (<code>&gt; 0</code>).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>4<br>-5<br>12<br>0<br>8</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>2 <span class="text-gray-400 font-sans">(додатні лише 12 та 8)</span></div>
+                    </div>
+                </div>
+                <div class="bg-teal-50/70 p-3 rounded-lg border border-teal-100 text-xs text-teal-950">
+                    💡 <strong>Підказка-алгоритм:</strong> поєднай Шаблон 2 і Шаблон 3! Створи <code>count = 0</code>. У циклі <code>for i in range(n):</code> зчитуй чергове число <code>x = int(input())</code> і перевіряй: <code>if x &gt; 0: count += 1</code>.
+                </div>
+                <div class="editor-container" style="height: 190px;">
+                    <pre id="f-prac-5-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-prac-5-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+count = 0
+# Зчитай n чисел у циклі for та порахуй додатні (x > 0):
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkFPrac5()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід (через пробіл):</span>
+                        <input id="f-prac-5-inp" type="text" value="4 -5 12 0 8" class="w-36 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('f-prac-5-editor', 'f-prac-5-out', 'f-prac-5-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="f-prac-5-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-prac-5" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.6 (10 балів) -->
+            <div id="task-f-prac-6" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 6 · Профі</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.6. Кількість дільників числа</h3>
+                    </div>
+                    <span id="badge-f-prac-6" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">10 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано натуральне число <code>n = int(input())</code>. Знайди та виведи <strong>загальну кількість натуральних дільників</strong> числа <code>n</code> (тобто скільки чисел <code>d</code> від <code>1</code> до <code>n</code> включно ділять <code>n</code> без остачі: <code>n % d == 0</code>).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>12</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>6 <span class="text-gray-400 font-sans">(дільники: 1, 2, 3, 4, 6, 12)</span></div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 195px;">
+                    <pre id="f-prac-6-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="f-prac-6-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Порахуй і виведи кількість дільників числа n:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkFPrac6()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="f-prac-6-inp" type="text" value="12" class="w-24 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('f-prac-6-editor', 'f-prac-6-out', 'f-prac-6-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="f-prac-6-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-f-prac-6" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- Фінальний блок -->
+        <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 text-center space-y-4">
+            <div id="completion-banner" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-xl p-5 mb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mb-1">🎉 Вітаємо! Ти повністю опанував цикл <code>for</code> та <code>range()</code> на 100 балів!</h2>
+                <p class="text-sm sm:text-base text-emerald-700">Усі 16 завдань успішно виконані. Ти чудово володієш циклічними алгоритмами в Python!</p>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900">Навігація курсом</h3>
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <a href="while_loop.html" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    ← Практикум: Цикл <code>while</code>
+                </a>
+                <a href="lists.html" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    Наступний урок: Списки (Масиви) →
+                </a>
+                <a href="index.html" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-xl transition">
+                    На головну сторінку курсу
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let pyodideInstance = null;
+        let score = 0;
+        const totalSteps = 16;
+        const completedTasks = new Set();
+        const initialEditorValues = {};
+
+        const editorIds = [
+            ['f-bug-1-editor', 'f-bug-1-hl'],
+            ['f-bug-2-editor', 'f-bug-2-hl'],
+            ['f-bug-3-editor', 'f-bug-3-hl'],
+            ['f-bug-4-editor', 'f-bug-4-hl'],
+            ['f-prac-1-editor', 'f-prac-1-hl'],
+            ['f-prac-2-editor', 'f-prac-2-hl'],
+            ['f-prac-3-editor', 'f-prac-3-hl'],
+            ['f-prac-4-editor', 'f-prac-4-hl'],
+            ['f-prac-5-editor', 'f-prac-5-hl'],
+            ['f-prac-6-editor', 'f-prac-6-hl']
+        ];
+
+        function highlightCode(text) {
+            const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return escaped.replace(/(#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:while|for|in|range|break|continue|if|elif|else|and|or|not)\b|\b(?:True|False|None)\b|\b(?:print|input|int|float|str|len|sum|abs|min|max)\b|\b\d+\b)/g, (token) => {
+                if (token.startsWith('#')) return `<span class="hl-comment">${token}</span>`;
+                if (token.startsWith('"') || token.startsWith("'")) return `<span class="hl-string">${token}</span>`;
+                if (/^(True|False|None)$/.test(token)) return `<span class="hl-bool">${token}</span>`;
+                if (/^\d/.test(token)) return `<span class="hl-number">${token}</span>`;
+                if (/^(print|input|int|float|str|len|sum|abs|min|max)$/.test(token)) return `<span class="hl-function">${token}</span>`;
+                return `<span class="hl-keyword">${token}</span>`;
+            });
+        }
+
+        function setupEditor(inputId, hlId) {
+            const input = document.getElementById(inputId);
+            const hl = document.getElementById(hlId);
+            if (!input || !hl) return;
+            initialEditorValues[inputId] = input.value;
+
+            const sync = () => {
+                hl.innerHTML = highlightCode(input.value) + '\n';
+                hl.scrollTop = input.scrollTop;
+                hl.scrollLeft = input.scrollLeft;
+            };
+            input.addEventListener('input', sync);
+            input.addEventListener('scroll', sync);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = input.selectionStart;
+                    const end = input.selectionEnd;
+                    input.setRangeText('    ', start, end, 'end');
+                    sync();
+                }
+            });
+            sync();
+        }
+
+        editorIds.forEach(([inp, hl]) => setupEditor(inp, hl));
+
+        function resetEditor(inputId) {
+            const input = document.getElementById(inputId);
+            if (input && initialEditorValues[inputId] !== undefined) {
+                input.value = initialEditorValues[inputId];
+                input.dispatchEvent(new Event('input'));
+            }
+        }
+
+        // ================= SIMULATOR 1.1: range() visualizer =================
+        function runRangeVisualizer() {
+            const start = parseInt(document.getElementById('fsim1-start').value);
+            const stop = parseInt(document.getElementById('fsim1-stop').value);
+            const step = parseInt(document.getElementById('fsim1-step').value);
+
+            document.getElementById('fsim1-lbl-start').textContent = isNaN(start) ? 0 : start;
+            document.getElementById('fsim1-lbl-stop').textContent = isNaN(stop) ? 0 : stop;
+            document.getElementById('fsim1-lbl-step').textContent = isNaN(step) ? 1 : step;
+
+            const chipsEl = document.getElementById('fsim1-chips');
+            const sumEl = document.getElementById('fsim1-summary');
+
+            if (isNaN(start) || isNaN(stop) || isNaN(step)) {
+                chipsEl.innerHTML = `<span class="text-xs text-red-600 font-semibold">Введи цілі числа у всі три поля.</span>`;
+                return;
+            }
+            if (step === 0) {
+                chipsEl.innerHTML = `<span class="text-xs bg-red-100 text-red-700 px-3 py-1.5 rounded font-mono font-bold">ValueError: range() arg 3 must not be zero (Крок не може дорівнювати 0!)</span>`;
+                sumEl.textContent = '⚠️ У Python крок step = 0 викликає помилку, бо цикл нікуди б не рухався.';
+                return;
+            }
+            if (Math.abs(stop - start) > 60) {
+                chipsEl.innerHTML = `<span class="text-xs text-red-600 font-semibold">Обери менший діапазон (до 60 одиниць), щоб він помістився на шкалі.</span>`;
+                return;
+            }
+
+            const generated = [];
+            if (step > 0) {
+                for (let x = start; x < stop; x += step) generated.push(x);
+            } else {
+                for (let x = start; x > stop; x += step) generated.push(x);
+            }
+
+            if (generated.length === 0) {
+                chipsEl.innerHTML = `<span class="text-xs bg-amber-100 text-amber-900 px-3 py-1.5 rounded font-semibold">Порожня послідовність! Цикл не виконається жодного разу (0 ітерацій).</span>`;
+                sumEl.innerHTML = `Пояснення: при <code>start = ${start}</code>, <code>stop = ${stop}</code> і кроці <code>step = ${step}</code> ми одразу за межею зупинки.`;
+            } else {
+                chipsEl.innerHTML = generated.map((val, idx) =>
+                    `<div class="flex flex-col items-center bg-teal-600 text-white px-3 py-1.5 rounded-lg shadow-sm font-mono">
+                        <span class="text-[10px] text-teal-200 font-sans">крок ${idx + 1}</span>
+                        <span class="text-sm font-extrabold">${val}</span>
+                    </div>`
+                ).join('') + `
+                    <div class="flex flex-col items-center bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg font-mono opacity-80" title="Права межа не входить">
+                        <span class="text-[10px] font-sans">стоп-межа</span>
+                        <span class="text-sm font-bold line-through">${stop}</span>
+                    </div>`;
+                sumEl.innerHTML = `✅ Згенеровано <strong>${generated.length}</strong> значень: <code>${generated.join(', ')}</code>. Межа <code>${stop}</code> у цикл не входить!`;
+            }
+            completeTask('f-sim-1', 4);
+        }
+
+        // ================= SIMULATOR 3.1: Divisors visualizer =================
+        function runDivisorsSim() {
+            const n = parseInt(document.getElementById('fsim2-num').value);
+            const resEl = document.getElementById('fsim2-result');
+            resEl.classList.remove('hidden');
+            if (isNaN(n) || n < 2 || n > 30) {
+                resEl.innerHTML = `<div class="p-3 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">Введи число n від 2 до 30.</div>`;
+                return;
+            }
+            let badges = '';
+            const divs = [];
+            for (let d = 1; d <= n; d++) {
+                const isDiv = (n % d === 0);
+                if (isDiv) divs.push(d);
+                badges += `<div class="px-2.5 py-1.5 rounded-lg border text-xs font-mono text-center ${isDiv ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold shadow-sm' : 'bg-gray-100 border-gray-200 text-gray-400'}">
+                    <div>d = ${d}</div>
+                    <div class="text-[10px] font-sans">${n}%${d}=${n % d} ${isDiv ? '✓' : '✗'}</div>
+                </div>`;
+            }
+            const isPrime = divs.length === 2;
+            resEl.innerHTML = `
+                <div class="flex flex-wrap gap-1.5 bg-white p-3 rounded-xl border border-indigo-200">${badges}</div>
+                <div class="text-xs font-semibold text-indigo-950 bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                    Знайдено дільників: <strong>${divs.length}</strong> (це числа: <code>${divs.join(', ')}</code>).
+                    ${isPrime ? '🌟 Оскільки дільників рівно 2, число <strong>' + n + ' є ПРОСТИМ</strong>!' : 'Число ' + n + ' є складеним.'}
+                </div>
+            `;
+            completeTask('f-sim-2', 4);
+        }
+
+        // ================= PYODIDE SETUP =================
+        async function initPyodideEnv() {
+            try {
+                pyodideInstance = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/' });
+                const wrapperCode = `
+import builtins
+import json
+import sys
+
+def run_test_case(code, inputs_json):
+    inputs = json.loads(inputs_json)
+    outputs = []
+    input_idx = 0
+    line_steps = 0
+
+    def mock_input(prompt=""):
+        nonlocal input_idx
+        if input_idx >= len(inputs):
+            raise EOFError("Програма викликала input() більше разів, ніж є вхідних даних.")
+        val = inputs[input_idx]
+        input_idx += 1
+        return str(val)
+
+    def mock_print(*args, sep=" ", end="\\n", **kwargs):
+        if len(outputs) >= 150:
+            raise RuntimeError("Програма вивела занадто багато рядків (понад 150).")
+        outputs.append(sep.join(map(str, args)))
+
+    def trace_lines(frame, event, arg):
+        nonlocal line_steps
+        if event == "line":
+            line_steps += 1
+            if line_steps > 6000:
+                raise RuntimeError("Перевищено ліміт кроків виконання (6000)!")
+        return trace_lines
+
+    orig_in, orig_out = builtins.input, builtins.print
+    error_str = ""
+    try:
+        builtins.input, builtins.print = mock_input, mock_print
+        sys.settrace(trace_lines)
+        exec(code, {})
+    except SyntaxError as e:
+        error_str = f"SyntaxError: ряд. {e.lineno}: {e.msg}"
+    except IndentationError as e:
+        error_str = f"IndentationError: ряд. {e.lineno}: {e.msg}"
+    except Exception as e:
+        error_str = f"{type(e).__name__}: {e}"
+    finally:
+        sys.settrace(None)
+        builtins.input, builtins.print = orig_in, orig_out
+
+    return json.dumps({"output": "\\n".join(outputs), "error": error_str})
+`;
+                await pyodideInstance.runPythonAsync(wrapperCode);
+                document.getElementById('loading-overlay').style.display = 'none';
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading-overlay').innerHTML = `
+                    <div class="max-w-md p-6 bg-red-50 border border-red-200 rounded-xl text-red-800">
+                        <h3 class="font-bold text-lg mb-2">Не вдалося завантажити Python</h3>
+                        <p class="text-sm">Перевір підключення до інтернету та онови сторінку.</p>
+                    </div>`;
+            }
+        }
+        window.addEventListener('load', initPyodideEnv);
+
+        async function executePython(code, inputs = []) {
+            if (!pyodideInstance) return { error: 'Python ще завантажується...' };
+            pyodideInstance.globals.set('user_code_str', code);
+            pyodideInstance.globals.set('user_inputs_json', JSON.stringify(inputs));
+            try {
+                const raw = await pyodideInstance.runPythonAsync('run_test_case(user_code_str, user_inputs_json)');
+                return JSON.parse(raw);
+            } catch (e) {
+                return { error: e.message };
+            }
+        }
+
+        function translateError(err) {
+            if (!err) return '';
+            if (err.includes('IndentationError')) {
+                return `❌ Помилка відступів (${err})! Команди всередині циклу for повинні мати відступ у 4 пробіли (Tab), а команди після циклу — писатися без відступу.`;
+            }
+            if (err.includes('SyntaxError')) {
+                return `❌ Синтаксична помилка (${err}). Перевір синтаксис: for змінна in range(...): (не забудь слово in та двокрапку в кінці!).`;
+            }
+            if (err.includes('NameError')) {
+                return `❌ Невідома змінна (${err}). Перевір, чи створив ти початкову змінну (наприклад, s = 0) до початку циклу.`;
+            }
+            return `❌ Помилка виконання: ${err}`;
+        }
+
+        async function runCustomCode(editorId, outputId, inputFieldId = null) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            let inputs = [];
+            if (inputFieldId) {
+                const rawInp = document.getElementById(inputFieldId).value.trim();
+                if (rawInp.length > 0) inputs = rawInp.split(/\s+/);
+            }
+            const res = await executePython(code, inputs);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Програма виконалася, але нічого не вивела на екран)';
+            }
+        }
+
+        function showFeedback(id, isSuccess, htmlMsg) {
+            const el = document.getElementById(id);
+            el.innerHTML = htmlMsg;
+            el.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'border-red-300', 'bg-emerald-100', 'text-emerald-900', 'border-emerald-300', 'border');
+            el.classList.add('border');
+            if (isSuccess) {
+                el.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
+            } else {
+                el.classList.add('bg-red-100', 'text-red-800', 'border-red-300');
+            }
+        }
+
+        function completeTask(taskId, points) {
+            if (completedTasks.has(taskId)) return;
+            completedTasks.add(taskId);
+            score += points;
+
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('steps-counter').textContent = `${completedTasks.size}/${totalSteps}`;
+            const pct = Math.round((completedTasks.size / totalSteps) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            const scoreEl = document.getElementById('score-counter');
+            scoreEl.classList.add('success-anim');
+            setTimeout(() => scoreEl.classList.remove('success-anim'), 600);
+
+            const card = document.getElementById(`task-${taskId}`);
+            if (card) card.classList.add('task-done');
+
+            const badge = document.getElementById(`badge-${taskId}`);
+            if (badge) {
+                badge.textContent = `✅ Виконано (+${points} б.)`;
+                badge.className = 'text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm';
+            }
+
+            if (completedTasks.size === totalSteps) {
+                document.getElementById('completion-banner').classList.remove('hidden');
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 1 =================
+        function checkFTrace1() {
+            const a = document.querySelector('input[name="ft1_a"]:checked')?.value;
+            const b = document.querySelector('input[name="ft1_b"]:checked')?.value;
+            const c = document.querySelector('input[name="ft1_c"]:checked')?.value;
+
+            if (!a || !b || !c) {
+                return showFeedback('feedback-f-trace-1', false, '⚠️ Обери варіант відповіді для кожного з трьох кодів (А, Б та В).');
+            }
+
+            const errs = [];
+            if (a !== '0_1_2_3') errs.push('• <strong>Код А:</strong> виклик <code>range(4)</code> з одним аргументом завжди стартує з <code>0</code> і не включає <code>4</code>, тому дає <code>0, 1, 2, 3</code>.');
+            if (b !== '3_6_9') errs.push('• <strong>Код Б:</strong> починаємо з <code>3</code> і додаємо крок <code>3</code>: отримуємо <code>3, 6, 9</code>. Число <code>12</code> є правою межею, тому воно НЕ входить!');
+            if (c !== '10_20_30') errs.push('• <strong>Код В:</strong> змінна <code>n</code> приймає значення <code>1, 2, 3</code> (бо 4 не входить), а <code>a = n * 10</code> друкує <code>10, 20, 30</code>.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-f-trace-1', false, '<strong>Зверни увагу на неточності:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-f-trace-1', true, '✅ Відмінно! Ти чудово читаєш усі три варіанти запису range().');
+                completeTask('f-trace-1', 8);
+            }
+        }
+
+        function checkFQuiz1() {
+            const q1 = document.querySelector('input[name="fq1_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="fq1_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="fq1_3"]:checked')?.value;
+            const q4 = document.querySelector('input[name="fq1_4"]:checked')?.value;
+
+            if (!q1 || !q2 || !q3 || !q4) {
+                return showFeedback('feedback-f-quiz-1', false, '⚠️ Дай відповідь на всі 4 запитання тесту.');
+            }
+
+            const errs = [];
+            if (q1 !== 'r_1_n1') errs.push('• <strong>Питання 1:</strong> щоб число <code>n</code> увійшло до діапазону, праву межу треба вказати на одиницю більшою: <code>range(1, n + 1)</code>.');
+            if (q2 !== '5_4_3_2') errs.push('• <strong>Питання 2:</strong> у <code>range(5, 1, -1)</code> права межа <code>1</code> не входить, тому цикл зупиниться на числі <code>2</code> (виведе <code>5, 4, 3, 2</code>).');
+            if (q3 !== '0') errs.push('• <strong>Питання 3:</strong> у <code>range(7, 2)</code> не вказано крок <code>-1</code>, тому Python намагається йти від 7 до 2 з кроком <code>+1</code> і не виконує цикл жодного разу (0 разів).');
+            if (q4 !== '3') errs.push('• <strong>Питання 4:</strong> <code>range(10, 16, 2)</code> генерує рівно 3 числа: <code>10, 12, 14</code> (16 не входить), отже тіло циклу виконається 3 рази.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-f-quiz-1', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-f-quiz-1', true, '✅ Бездоганно! Тепер межі range() не зможуть тебе заплутати.');
+                completeTask('f-quiz-1', 8);
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 2 (БАГИ) =================
+        async function checkFBug1() {
+            const code = document.getElementById('f-bug-1-editor').value;
+            if (!/\bfor\b/.test(code) || !/\brange\s*\(/.test(code)) return showFeedback('feedback-f-bug-1', false, '❌ Використай цикл for та функцію range()!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-f-bug-1', false, translateError(res.error));
+            if (res.output.trim() !== '1\n2\n3\n4\n5\n6') {
+                return showFeedback('feedback-f-bug-1', false, `❌ Очікується вивід від 1 до 6 включно:\n1\n2\n3\n4\n5\n6\nЗараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-f-bug-1', true, '✅ Баг №1 виправлено! range(1, 7) генерує числа від 1 до 6 включно.');
+            completeTask('f-bug-1', 5);
+        }
+
+        async function checkFBug2() {
+            const code = document.getElementById('f-bug-2-editor').value;
+            if (!/\bfor\b/.test(code) || !/\brange\s*\(/.test(code)) return showFeedback('feedback-f-bug-2', false, '❌ Використай цикл for та функцію range()!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-f-bug-2', false, translateError(res.error));
+            if (res.output.trim() !== '24') {
+                return showFeedback('feedback-f-bug-2', false, `❌ Добуток чисел 1 * 2 * 3 * 4 має дорівнювати 24. Зараз твоя програма виводить:\n${res.output || '(порожньо)'}\nПеревір, щоб range починався з 1 і доходив до 4 включно (тобто range(1, 5)).`);
+            }
+            showFeedback('feedback-f-bug-2', true, '✅ Баг №2 виправлено! Починаємо перебір з одиниці: range(1, 5).');
+            completeTask('f-bug-2', 5);
+        }
+
+        async function checkFBug3() {
+            const code = document.getElementById('f-bug-3-editor').value;
+            if (!/\bfor\b/.test(code) || !/\brange\s*\(/.test(code)) return showFeedback('feedback-f-bug-3', false, '❌ Використай цикл for та функцію range()!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-f-bug-3', false, translateError(res.error));
+            if (res.output.trim() !== '5\n4\n3\n2\n1') {
+                return showFeedback('feedback-f-bug-3', false, `❌ Очікується зворотний вивід:\n5\n4\n3\n2\n1\nЗараз виведено:\n${res.output || '(порожньо)'}\nПідказка: використай range(5, 0, -1).`);
+            }
+            showFeedback('feedback-f-bug-3', true, '✅ Баг №3 виправлено! range(5, 0, -1) крокує назад і зупиняється перед нулем, тобто на 1.');
+            completeTask('f-bug-3', 5);
+        }
+
+        async function checkFBug4() {
+            const code = document.getElementById('f-bug-4-editor').value;
+            if (!/\bfor\b/.test(code)) return showFeedback('feedback-f-bug-4', false, '❌ Залиш у коді цикл for!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-f-bug-4', false, translateError(res.error));
+            if (res.output.trim() !== '15') {
+                return showFeedback('feedback-f-bug-4', false, `❌ Програма має вивести лише одне фінальне число 15. Зараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-f-bug-4', true, '✅ Баг №4 виправлено! Коли print(s) стоїть без відступу, він виконується лише один раз після завершення циклу.');
+            completeTask('f-bug-4', 5);
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 3 =================
+        function checkFTrace2() {
+            const a = document.querySelector('input[name="ft2_a"]:checked')?.value;
+            const b = document.querySelector('input[name="ft2_b"]:checked')?.value;
+            const c = document.querySelector('input[name="ft2_c"]:checked')?.value;
+
+            if (!a || !b || !c) {
+                return showFeedback('feedback-f-trace-2', false, '⚠️ Обери відповідь для всіх трьох завдань.');
+            }
+            const errs = [];
+            if (a !== '6') errs.push('• <strong>Завдання 1:</strong> у діапазоні <code>range(1, 6)</code> є числа <code>1, 2, 3, 4, 5</code>. Парними серед них є лише <code>2</code> та <code>4</code>, їх сума <code>2 + 4 = 6</code>.');
+            if (b !== '1_3_4') errs.push('• <strong>Завдання 2:</strong> число <code>2</code> пропускається командою <code>continue</code>, а на числі <code>5</code> цикл повністю зупиняється командою <code>break</code>. Тому друкуються <code>1, 3, 4</code>.');
+            if (c !== '2') errs.push('• <strong>Завдання 3:</strong> цикл по черзі бере кожну літеру слова <code>"МАМА"</code> і збільшує <code>k</code> щоразу, коли бачить літеру <code>"А"</code> (їх у слові дві).');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-f-trace-2', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-f-trace-2', true, '✅ Чудово! Ти впевнено аналізуєш цикли for із розгалуженнями всередині.');
+                completeTask('f-trace-2', 6);
+            }
+        }
+
+        function checkFQuiz2() {
+            const q1 = document.querySelector('input[name="fq2_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="fq2_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="fq2_3"]:checked')?.value;
+
+            if (!q1 || !q2 || !q3) {
+                return showFeedback('feedback-f-quiz-2', false, '⚠️ Дай відповідь на всі 3 питання бліц-тесту.');
+            }
+            const errs = [];
+            if (q1 !== 'auto') errs.push('• <strong>Питання 1:</strong> у циклі <code>for</code> змінна оновлюється автоматично з генератора <code>range()</code>, тому <code>continue</code> безпечно переходить до наступного числа.');
+            if (q2 !== '1') errs.push('• <strong>Питання 2:</strong> накопичувач добутку завжди ініціалізують одиницею (<code>p = 1</code>), бо при <code>p = 0</code> будь-яке множення дасть 0.');
+            if (q3 !== '2') errs.push('• <strong>Питання 3:</strong> просте число ділиться без остачі лише на <code>1</code> та на само себе — отже, має рівно 2 дільники.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-f-quiz-2', false, '<strong>Перевір пояснення:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-f-quiz-2', true, '✅ Правильно! Усі 3 відповіді точні.');
+                completeTask('f-quiz-2', 5);
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 4 (6 ПРАКТИЧНИХ ЗАДАЧ) =================
+        async function runAutotests(editorId, feedbackId, taskId, points, tests) {
+            const code = document.getElementById(editorId).value;
+            if (!code.trim()) {
+                return showFeedback(feedbackId, false, '⚠️ Спочатку напиши код у редакторі.');
+            }
+            if (!/\bfor\b/.test(code) || !/\brange\s*\(/.test(code)) {
+                return showFeedback(feedbackId, false, '⚠️ У цьому практикумі розв’яжи задачу за допомогою циклу <code>for</code> та функції <code>range()</code>.');
+            }
+            for (const [inputs, expected] of tests) {
+                const res = await executePython(code, inputs);
+                if (res.error) {
+                    return showFeedback(feedbackId, false, translateError(res.error));
+                }
+                const actual = res.output.trim();
+                if (actual !== expected) {
+                    return showFeedback(
+                        feedbackId,
+                        false,
+                        `❌ <strong>Тест не пройдено!</strong><br>Вхідні дані: <code>${inputs.join(', ')}</code><br>Очікуваний вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${expected}</pre>Твій вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${actual || '(нічого не виведено)'}</pre>`
+                    );
+                }
+            }
+            showFeedback(feedbackId, true, `✅ Відмінно! Усі автоматичні тести (${tests.length} із ${tests.length}) успішно пройдено!`);
+            completeTask(taskId, points);
+        }
+
+        function checkFPrac1() {
+            runAutotests('f-prac-1-editor', 'feedback-f-prac-1', 'f-prac-1', 5, [
+                [[4], '1\n4\n9\n16'],
+                [[1], '1'],
+                [[5], '1\n4\n9\n16\n25']
+            ]);
+        }
+
+        function checkFPrac2() {
+            runAutotests('f-prac-2-editor', 'feedback-f-prac-2', 'f-prac-2', 6, [
+                [[3, 6], '18'],
+                [[1, 5], '15'],
+                [[7, 7], '7'],
+                [[-2, 3], '3']
+            ]);
+        }
+
+        function checkFPrac3() {
+            runAutotests('f-prac-3-editor', 'feedback-f-prac-3', 'f-prac-3', 7, [
+                [[10], '3\n6\n9'],
+                [[3], '3'],
+                [[15], '3\n6\n9\n12\n15']
+            ]);
+        }
+
+        function checkFPrac4() {
+            runAutotests('f-prac-4-editor', 'feedback-f-prac-4', 'f-prac-4', 8, [
+                [[5], '120'],
+                [[1], '1'],
+                [[0], '1'],
+                [[6], '720']
+            ]);
+        }
+
+        function checkFPrac5() {
+            runAutotests('f-prac-5-editor', 'feedback-f-prac-5', 'f-prac-5', 9, [
+                [[4, -5, 12, 0, 8], '2'],
+                [[3, -1, -2, 0], '0'],
+                [[5, 1, 2, 3, -4, 5], '4']
+            ]);
+        }
+
+        function checkFPrac6() {
+            runAutotests('f-prac-6-editor', 'feedback-f-prac-6', 'f-prac-6', 10, [
+                [[12], '6'],
+                [[7], '2'],
+                [[1], '1'],
+                [[25], '3']
+            ]);
+        }
+    </script>
+</body>
+</html>

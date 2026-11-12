@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний урок: Цикл while у Python</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .section-block, .task-block {
+            transition: all 0.3s ease;
+        }
+        .task-done {
+            border-color: #10b981 !important;
+            background-color: #f0fdf4 !important;
+        }
+        .editor-container {
+            position: relative;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            border: 2px solid #374151;
+        }
+        .editor-container:focus-within {
+            border-color: #f97316;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+        }
+        .code-highlight, .code-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0.875rem 1rem;
+            margin: 0;
+            border: none;
+            font-size: 0.875rem;
+            line-height: 1.55;
+            white-space: pre;
+            overflow: auto;
+            tab-size: 4;
+        }
+        .code-input {
+            color: transparent;
+            background: transparent;
+            caret-color: #ffffff;
+            z-index: 10;
+            resize: none;
+            outline: none;
+        }
+        .code-highlight {
+            color: #d4d4d4;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hl-keyword { color: #c586c0; font-weight: 700; }
+        .hl-function { color: #dcdcaa; }
+        .hl-string { color: #ce9178; }
+        .hl-number { color: #b5cea8; }
+        .hl-comment { color: #6a9955; font-style: italic; }
+        .hl-bool { color: #569cd6; font-weight: 700; }
+
+        .success-anim {
+            animation: bounce-success 0.5s ease;
+            color: #059669;
+            font-weight: 800;
+        }
+        @keyframes bounce-success {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #f97316;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .trace-active-line {
+            background-color: rgba(249, 115, 22, 0.28);
+            border-left: 3px solid #f97316;
+            padding-left: 6px;
+            margin-left: -9px;
+            display: block;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-md w-full px-4 py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <a href="index.html" class="font-semibold text-sm sm:text-base text-orange-700 hover:text-orange-900 flex items-center gap-1">
+                    <span>←</span> <span>Головне меню</span>
+                </a>
+                <span class="text-gray-300">|</span>
+                <a href="for_loop.html" class="text-xs sm:text-sm font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition">
+                    Перейти до циклу <code>for</code> →
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 max-w-xs sm:max-w-sm">
+                <span class="font-bold text-xs sm:text-sm text-gray-600 hidden md:inline">Прогрес:</span>
+                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="progress-bar" class="bg-gradient-to-r from-orange-500 to-amber-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="steps-counter" class="text-xs font-bold text-gray-500 whitespace-nowrap">0/16</span>
+            </div>
+
+            <div class="font-bold text-sm sm:text-base text-orange-800 bg-orange-100 border border-orange-200 px-3 py-1.5 rounded-lg whitespace-nowrap shadow-inner">
+                Бали: <span id="score-counter">0</span>/100
+            </div>
+        </div>
+    </header>
+
+    <!-- Pyodide Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/95 z-[60] flex flex-col items-center justify-center px-5 text-center">
+        <div class="loader mb-4"></div>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Завантаження інтерактивного середовища Python...</h2>
+        <p class="text-sm text-gray-500 mt-2 max-w-md">Готуємо інтерпретатор Pyodide прямо у браузері. Зазвичай це займає 2–5 секунд.</p>
+    </div>
+
+    <main class="max-w-5xl mx-auto mt-8 px-4 space-y-10">
+
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Цикл <code>while</code> у Python 🔄</h1>
+            <p class="text-lg text-gray-600">Виконання команд, доки умова залишається істинною</p>
+        </div>
+
+        <!-- =====================================================================
+             ЧАСТИНА 1: АНАТОМІЯ ЦИКЛУ WHILE ТА АНАЛІЗ ПРОСТИХ КОДІВ
+             ===================================================================== -->
+        <section id="part-1" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-orange-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-orange-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">1</span>
+                    <span>Анатомія циклу <code>while</code> та аналіз коду</span>
+                </h2>
+                <span class="text-xs font-bold text-orange-800 bg-orange-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія + Візуальна схема -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-orange-50 p-5 rounded-xl border border-orange-200">
+                        <h3 class="font-bold text-orange-900 text-lg mb-2">🧠 Як мислить цикл <code>while</code> («Поки»)?</h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            Уяви, що ти набираєш воду в чашку: <strong>«ПОКИ чашка не повна ➔ доливати воду»</strong>. Перш ніж долити чергову порцію, ти щоразу дивишся на рівень води.
+                        </p>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed">
+                            Так само працює <code>while</code> у Python: він перевіряє умову <strong>ПЕРЕД кожним кроком</strong> (тому його називають <em>циклом із передумовою</em>). Одне виконання команд всередині циклу називається <strong>ітерацією</strong>.
+                        </p>
+                    </div>
+
+                    <!-- 3 золоті правила циклу while -->
+                    <div class="bg-white p-4 rounded-xl border-2 border-orange-100 shadow-sm space-y-3">
+                        <h4 class="font-bold text-gray-900 text-sm uppercase tracking-wider text-orange-700">📌 Три обов'язкові елементи лічильного циклу:</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+                            <div class="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                                <div class="font-bold text-blue-900 mb-1">1. Старт (Ініціалізація)</div>
+                                <code class="font-mono font-bold text-blue-700">x = 1</code>
+                                <p class="text-gray-600 mt-1">Задаємо початкове значення змінної <strong>до</strong> початку циклу.</p>
+                            </div>
+                            <div class="bg-purple-50 p-3 rounded-lg border border-purple-200">
+                                <div class="font-bold text-purple-900 mb-1">2. Умова продовження</div>
+                                <code class="font-mono font-bold text-purple-700">while x &lt;= 3:</code>
+                                <p class="text-gray-600 mt-1">Поки умова дає <code>True</code>, виконуємо тіло циклу. В кінці — <strong>двокрапка</strong>!</p>
+                            </div>
+                            <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+                                <div class="font-bold text-emerald-900 mb-1">3. Крок (Зміна змінної)</div>
+                                <code class="font-mono font-bold text-emerald-700">x = x + 1</code>
+                                <p class="text-gray-600 mt-1">Змінюємо <code>x</code> всередині циклу, щоб умова колись стала <code>False</code>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Візуальний розбір коду -->
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2 flex justify-between">
+                        <span>Анатомія найпростішого коду</span>
+                        <span class="text-orange-400">Python 3</span>
+                    </div>
+                    <div class="leading-relaxed">
+                        <div><span class="text-blue-300">x</span> = <span class="hl-number">1</span> <span class="hl-comment"># 1. Початкове значення</span></div>
+                        <div class="mt-1"><span class="hl-keyword">while</span> <span class="text-blue-300">x</span> &lt;= <span class="hl-number">3</span><span class="text-red-400 font-bold">:</span> <span class="hl-comment"># 2. Умова + двокрапка</span></div>
+                        <div class="bg-white/5 border-l-2 border-orange-400 pl-3 py-1 my-1">
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-function">print</span>(<span class="text-blue-300">x</span>) <span class="hl-comment"># Відступ 4 пробіли!</span></div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-300">x</span> = <span class="text-blue-300">x</span> + <span class="hl-number">1</span> <span class="hl-comment"># 3. Крок (+1)</span></div>
+                        </div>
+                        <div><span class="hl-function">print</span>(<span class="hl-string">"Кінець!"</span>) <span class="hl-comment"># Без відступу — після циклу</span></div>
+                    </div>
+                    <div class="pt-3 border-t border-gray-700 font-sans text-xs text-amber-300 leading-normal">
+                        💡 <strong>Скорочений запис:</strong> замість <code class="text-white">x = x + 1</code> програмісти часто пишуть <code class="text-white">x += 1</code> (збільшити <code>x</code> на 1), а замість <code class="text-white">x = x - 1</code> пишуть <code class="text-white">x -= 1</code>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Таблиця покрокового виконання (Трасування) -->
+            <div class="bg-blue-50/70 p-5 rounded-xl border border-blue-200">
+                <h3 class="font-bold text-blue-950 mb-2 flex items-center gap-2">
+                    <span>🔍 Як комп'ютер виконує цей код крок за кроком (Таблиця трасування)</span>
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-700 mb-3">
+                    Зверни особливу увагу на <strong>Крок 4</strong>: цикл не зупиняється миттєво на числі 3! Спочатку <code>x</code> стає рівним <code>4</code>, і лише під час наступної перевірки <code>4 &lt;= 3</code> дає <code>False</code>.
+                </p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse bg-white rounded-lg overflow-hidden shadow-sm text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-blue-900 text-white">
+                                <th class="py-2.5 px-3">Ітерація</th>
+                                <th class="py-2.5 px-3">Значення <code>x</code> на вході</th>
+                                <th class="py-2.5 px-3">Перевірка <code>x &lt;= 3</code></th>
+                                <th class="py-2.5 px-3">Вивід <code>print(x)</code></th>
+                                <th class="py-2.5 px-3">Зміна <code>x = x + 1</code></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 font-mono">
+                            <tr>
+                                <td class="py-2 px-3 font-sans font-semibold text-gray-700">1-й крок</td>
+                                <td class="py-2 px-3">1</td>
+                                <td class="py-2 px-3 text-emerald-700 font-bold">1 &lt;= 3 ➔ True (Так)</td>
+                                <td class="py-2 px-3 bg-gray-50 font-bold">1</td>
+                                <td class="py-2 px-3">x стає <strong>2</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-sans font-semibold text-gray-700">2-й крок</td>
+                                <td class="py-2 px-3">2</td>
+                                <td class="py-2 px-3 text-emerald-700 font-bold">2 &lt;= 3 ➔ True (Так)</td>
+                                <td class="py-2 px-3 bg-gray-50 font-bold">2</td>
+                                <td class="py-2 px-3">x стає <strong>3</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-sans font-semibold text-gray-700">3-й крок</td>
+                                <td class="py-2 px-3">3</td>
+                                <td class="py-2 px-3 text-emerald-700 font-bold">3 &lt;= 3 ➔ True (Так)</td>
+                                <td class="py-2 px-3 bg-gray-50 font-bold">3</td>
+                                <td class="py-2 px-3">x стає <strong>4</strong></td>
+                            </tr>
+                            <tr class="bg-red-50/70">
+                                <td class="py-2 px-3 font-sans font-semibold text-red-800">Перевірка виходу</td>
+                                <td class="py-2 px-3 font-bold text-red-700">4</td>
+                                <td class="py-2 px-3 text-red-700 font-bold">4 &lt;= 3 ➔ False (Ні!)</td>
+                                <td class="py-2 px-3 font-sans text-gray-500" colspan="2">Тіло циклу пропускається. Цикл завершено! (У пам'яті залишилось <code>x = 4</code>)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.1: Інтерактивний покроковий симулятор циклу while (4 бали) -->
+            <div id="task-w-sim-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900 flex items-center gap-2">
+                        <span>🔬 Вправа 1.1. Інтерактивний мікроскоп: покрокове виконання</span>
+                    </h3>
+                    <span id="badge-w-sim-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Налаштуй початкове значення <code>x</code>, межу <code>limit</code> та крок <code>step</code>. Натискай <strong>«⏭ Зробити 1 крок»</strong> або <strong>«▶ Пройти весь цикл»</strong>, щоб на власні очі побачити, як Python переходить з рядка на рядок і коли саме зупиняється!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <!-- Налаштування та код -->
+                    <div class="md:col-span-6 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap gap-3 mb-3 pb-3 border-b border-gray-700 font-sans text-xs">
+                                <label class="flex items-center gap-1.5">
+                                    <span>Старт <code>x =</code></span>
+                                    <input id="sim1-start" type="number" min="0" max="10" value="1" onchange="resetSim1()" class="w-14 bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-center font-mono">
+                                </label>
+                                <label class="flex items-center gap-1.5">
+                                    <span>Межа <code>&lt;=</code></span>
+                                    <input id="sim1-limit" type="number" min="1" max="15" value="4" onchange="resetSim1()" class="w-14 bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-center font-mono">
+                                </label>
+                                <label class="flex items-center gap-1.5">
+                                    <span>Крок <code>+=</code></span>
+                                    <input id="sim1-step" type="number" min="1" max="5" value="1" onchange="resetSim1()" class="w-14 bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-center font-mono">
+                                </label>
+                            </div>
+                            <div class="space-y-1 py-1" id="sim1-code-lines">
+                                <div id="sim1-line-1"><span class="text-blue-300">x</span> = <span id="sim1-code-start" class="hl-number">1</span></div>
+                                <div id="sim1-line-2"><span class="hl-keyword">while</span> <span class="text-blue-300">x</span> &lt;= <span id="sim1-code-limit" class="hl-number">4</span>:</div>
+                                <div id="sim1-line-3">&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-function">print</span>(<span class="text-blue-300">x</span>)</div>
+                                <div id="sim1-line-4">&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-300">x</span> = <span class="text-blue-300">x</span> + <span id="sim1-code-step" class="hl-number">1</span></div>
+                                <div id="sim1-line-5"><span class="hl-function">print</span>(<span class="hl-string">"Фініш, x ="</span>, <span class="text-blue-300">x</span>)</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-700 font-sans">
+                            <button onclick="stepSim1()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">⏭ Зробити 1 крок</button>
+                            <button onclick="runAllSim1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">▶ Пройти весь цикл</button>
+                            <button onclick="resetSim1()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-1.5 px-3 rounded text-xs sm:text-sm transition">↺ Спочатку</button>
+                        </div>
+                    </div>
+
+                    <!-- Стан пам'яті та вивід -->
+                    <div class="md:col-span-6 flex flex-col justify-between bg-white p-4 rounded-xl border border-gray-200">
+                        <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+                            <div class="bg-blue-50 p-2.5 rounded-lg border border-blue-100">
+                                <div class="text-[11px] text-blue-700 font-semibold uppercase">Змінна x</div>
+                                <div id="sim1-var-x" class="font-mono text-2xl font-extrabold text-blue-900 mt-0.5">—</div>
+                            </div>
+                            <div class="bg-purple-50 p-2.5 rounded-lg border border-purple-100">
+                                <div class="text-[11px] text-purple-700 font-semibold uppercase">Умова x &lt;= межа</div>
+                                <div id="sim1-cond" class="font-mono text-sm font-bold text-purple-900 mt-1.5">очікування</div>
+                            </div>
+                            <div class="bg-amber-50 p-2.5 rounded-lg border border-amber-100">
+                                <div class="text-[11px] text-amber-800 font-semibold uppercase">Ітерацій</div>
+                                <div id="sim1-iters" class="font-mono text-2xl font-extrabold text-amber-900 mt-0.5">0</div>
+                            </div>
+                        </div>
+                        <div id="sim1-explain" class="text-xs bg-orange-50 text-orange-900 border border-orange-200 rounded-lg p-2.5 mb-3 font-medium">
+                            Натисни «Зробити 1 крок» або «Пройти весь цикл», щоб розпочати трасування.
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-500 uppercase mb-1">Екран консолі (Вивід print):</div>
+                            <pre id="sim1-output" class="bg-gray-900 text-green-400 font-mono text-xs sm:text-sm p-3 rounded-lg min-h-[72px] overflow-x-auto whitespace-pre-wrap"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.2: Розминка — Прочитай простий код і вкажи результат (8 балів) -->
+            <div id="task-w-trace-1" class="task-block bg-blue-50/50 p-5 rounded-xl border-2 border-blue-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-blue-950 flex items-center gap-2">
+                        <span>🕵️ Вправа 1.2. Тренажер аналізу коду: прості змінні</span>
+                    </h3>
+                    <span id="badge-w-trace-1" class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Проаналізуй три короткі програми з простими змінними без запуску коду. Звертай увагу на початкове значення, знак порівняння (<code>&lt;</code> чи <code>&lt;=</code>) та місце команди <code>print()</code>!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Картка А -->
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="text-xs font-bold text-blue-700 uppercase mb-2">Код А: Межа &lt; чи &lt;=?</div>
+                            <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>a = 2
+while a &lt; 5:
+    print(a)
+    a = a + 1</code></pre>
+                            <p class="text-xs font-semibold text-gray-800 mb-2">Які числа виведе цей код?</p>
+                            <div class="space-y-1.5 text-xs">
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_a" value="2_3_4_5"> <code>2, 3, 4, 5</code></label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_a" value="2_3_4"> <code>2, 3, 4</code></label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_a" value="1_2_3_4"> <code>1, 2, 3, 4</code></label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_a" value="3_4_5"> <code>3, 4, 5</code></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Картка Б -->
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="text-xs font-bold text-purple-700 uppercase mb-2">Код Б: Порядок рядків!</div>
+                            <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>k = 1
+while k &lt;= 3:
+    k = k + 1
+    print(k)</code></pre>
+                            <p class="text-xs font-semibold text-gray-800 mb-2">Уважно: спочатку <code>k = k + 1</code>, потім <code>print(k)</code>. Що виведеться?</p>
+                            <div class="space-y-1.5 text-xs">
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_b" value="1_2_3"> <code>1, 2, 3</code></label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_b" value="2_3"> <code>2, 3</code></label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_b" value="2_3_4"> <code>2, 3, 4</code></label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_b" value="1_2_3_4"> <code>1, 2, 3, 4</code></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Картка В -->
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="text-xs font-bold text-emerald-700 uppercase mb-2">Код В: Значення ПІСЛЯ циклу</div>
+                            <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>n = 1
+while n &lt; 7:
+    n = n + 2
+print(n)</code></pre>
+                            <p class="text-xs font-semibold text-gray-800 mb-2">Тут <code>print(n)</code> стоїть <strong>БЕЗ відступу</strong> (після циклу). Яке число він виведе?</p>
+                            <div class="space-y-1.5 text-xs">
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_c" value="5"> <code>5</code> (останнє число менше 7)</label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_c" value="6"> <code>6</code> (бо умова &lt; 7)</label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_c" value="7"> <code>7</code> (на якому умова n &lt; 7 стала False)</label>
+                                <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="wt1_c" value="9"> <code>9</code> (додасть ще 2 після 7)</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWTrace1()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз коду</button>
+                </div>
+                <div id="feedback-w-trace-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 1.3: Тест на типові пастки та неочевидні випадки (8 балів) -->
+            <div id="task-w-quiz-1" class="task-block bg-yellow-50/70 p-5 rounded-xl border-2 border-yellow-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-yellow-950 flex items-center gap-2">
+                        <span>🎯 Вправа 1.3. Тест-перевірка: підступні ситуації в <code>while</code></span>
+                    </h3>
+                    <span id="badge-w-quiz-1" class="text-xs font-bold bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    У кожному питанні варіанти відповідей дуже схожі — саме на цих дрібницях найчастіше помиляються на контрольних роботах та олімпіадах.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Питання 1 -->
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">1. Скільки разів виконається тіло циклу в цьому коді?</p>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2.5"><code>x = 10
+while x &lt; 5:
+    print(x)
+    x = x - 1</code></pre>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_1" value="one"> Рівно 1 раз (виведе <code>10</code>, а потім перевірить умову)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_1" value="zero"> Жодного разу (0 разів), бо <code>10 &lt; 5</code> одразу <code>False</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_1" value="five"> 5 разів (поки <code>x</code> зменшується від 10 до 5)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_1" value="inf"> Нескінченно багато разів</label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 2 -->
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">2. Чому наведений нижче код зависне у вічному циклі?</p>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2.5"><code>m = 1
+while m &lt;= 5:
+    print(m)
+    m + 1</code></pre>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_2" value="le"> Бо в умові використано <code>&lt;= 5</code> замість строгого <code>&lt; 5</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_2" value="no_assign"> Бо вираз <code>m + 1</code> обчислює суму, але не зберігає її назад у змінну <code>m</code> (треба <code>m = m + 1</code>)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_2" value="print_first"> Бо команда <code>print(m)</code> стоїть перед зміною змінної</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_2" value="syntax"> Цей код взагалі не запуститься через <code>SyntaxError</code></label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 3 -->
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">3. Скільки чисел виведе на екран ця програма?</p>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2.5"><code>p = 10
+while p &gt;= 4:
+    print(p)
+    p = p - 3</code></pre>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_3" value="2"> 2 числа: <code>10, 7</code> (бо 4 вже не більше 4)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_3" value="3"> 3 числа: <code>10, 7, 4</code> (бо умова <code>&gt;= 4</code> включає четвірку)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_3" value="4"> 4 числа: <code>10, 7, 4, 1</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_3" value="7"> 7 чисел (від 10 до 4 включно)</label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 4 -->
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">4. Чим відрізняється робота Коду 1 від Коду 2?</p>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2.5"><code># Код 1              # Код 2
+i = 1                i = 1
+while i &lt;= 3:        while i &lt;= 3:
+    i += 1               i += 1
+    print(i)         print(i)</code></pre>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_4" value="same"> Нічим, обидва виведуть <code>2, 3, 4</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_4" value="indent"> Код 1 виведе три числа (<code>2, 3, 4</code>), а Код 2 виведе лише одне число (<code>4</code>) після завершення циклу</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_4" value="err"> Код 2 викличе помилку <code>IndentationError</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="wq1_4" value="one"> Код 2 виведе число <code>1</code>, бо <code>print(i)</code> не в циклі</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkWQuiz1()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити відповіді тесту</button>
+                <div id="feedback-w-quiz-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 2: ЛАБОРАТОРІЯ ДЕБАГІНГУ — ВИПРАВЛЕННЯ ПОМИЛОК У ПРОСТИХ КОДАХ
+             ===================================================================== -->
+        <section id="part-2" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-rose-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-rose-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">2</span>
+                    <span>Пошук та виправлення помилок у коді</span>
+                </h2>
+                <span class="text-xs font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- БАГ 1: Вічний цикл через загублений відступ -->
+            <div id="task-w-bug-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.1. Баг №1: Пастка вічного циклу (Загублений відступ)</h3>
+                    <span id="badge-w-bug-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> вивести числа <code>1, 2, 3, 4</code> (кожне з нового рядка). <br>
+                    <strong>Що пішло не так:</strong> учень написав <code>x = x + 1</code> без відступу, тому ця команда опинилася <em>поза циклом</em>, і всередині циклу <code>x</code> назавжди залишається одиницею! Виправ відступ (або натисни <code>Tab</code> перед <code>x = x + 1</code>).
+                </p>
+                <div class="editor-container" style="height: 135px;">
+                    <pre id="w-bug-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-bug-1-editor" class="code-input font-mono" spellcheck="false">x = 1
+while x <= 4:
+    print(x)
+x = x + 1</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('w-bug-1-editor', 'w-bug-1-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkWBug1()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('w-bug-1-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="w-bug-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-bug-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 2: Збитий приціл (Порядок команд та межа) -->
+            <div id="task-w-bug-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.2. Баг №2: Збитий приціл (Загубили перше число, додали зайве)</h3>
+                    <span id="badge-w-bug-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> вивести числа від <code>1</code> до <code>5</code> включно (<code>1, 2, 3, 4, 5</code>). <br>
+                    <strong>Що пішло не так:</strong> запусти код і подивись! Через те, що <code>k = k + 1</code> написали <em>перед</em> <code>print(k)</code> та ще й поставили <code>k &lt; 5</code>, програма виводить <code>2, 3, 4, 5</code> (загубила <code>1</code>!). Виправ умову та порядок рядків у тілі циклу.
+                </p>
+                <div class="editor-container" style="height: 135px;">
+                    <pre id="w-bug-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-bug-2-editor" class="code-input font-mono" spellcheck="false">k = 1
+while k < 5:
+    k = k + 1
+    print(k)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('w-bug-2-editor', 'w-bug-2-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkWBug2()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('w-bug-2-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="w-bug-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-bug-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 3: Зворотний відлік у неправильний бік -->
+            <div id="task-w-bug-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.3. Баг №3: Ракета летить не туди (Помилка у зворотному відліку)</h3>
+                    <span id="badge-w-bug-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> виконати зворотний відлік <code>5, 4, 3, 2, 1</code>, а в кінці вивести слово <code>Старт!</code>. <br>
+                    <strong>Що пішло не так:</strong> у коді одразу дві помилки — в умові <code>while n &lt;= 1:</code> (для <code>n = 5</code> це одразу <code>False</code>!) та в кроці <code>n = n + 1</code> (замість зменшення на 1). Виправ обидві помилки!
+                </p>
+                <div class="editor-container" style="height: 150px;">
+                    <pre id="w-bug-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-bug-3-editor" class="code-input font-mono" spellcheck="false">n = 5
+while n <= 1:
+    print(n)
+    n = n + 1
+print("Старт!")</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('w-bug-3-editor', 'w-bug-3-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkWBug3()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('w-bug-3-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="w-bug-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-bug-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 4: Скарбничка з діркою (Обнулення суми всередині циклу) -->
+            <div id="task-w-bug-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.4. Баг №4: Скарбничка з діркою (Обнулення суми в циклі)</h3>
+                    <span id="badge-w-bug-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> знайти суму чисел від <code>1</code> до <code>4</code> включно (тобто <code>1 + 2 + 3 + 4 = 10</code>) і вивести лише фінальне число <code>10</code>. <br>
+                    <strong>Що пішло не так:</strong> команда <code>s = 0</code> випадково потрапила <em>всередину</em> циклу <code>while</code>, тому на кожному кроці сума стирається! Перенеси <code>s = 0</code> на початок програми (до циклу).
+                </p>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="w-bug-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-bug-4-editor" class="code-input font-mono" spellcheck="false">i = 1
+while i <= 4:
+    s = 0
+    s = s + i
+    i = i + 1
+print(s)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('w-bug-4-editor', 'w-bug-4-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkWBug4()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('w-bug-4-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="w-bug-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-bug-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 3: АЛГОРИТМІЧНІ ШАБЛОНИ З ЦИКЛОМ WHILE
+             ===================================================================== -->
+        <section id="part-3" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-amber-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-amber-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">3</span>
+                    <span>Основні алгоритмічні шаблони з <code>while</code></span>
+                </h2>
+                <span class="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1 rounded-full">15 балів</span>
+            </div>
+
+            <!-- 3 картки шаблонів -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Шаблон 1: Послідовність до 0 -->
+                <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded">Шаблон 1</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Введення даних до стоп-сигналу (<code>0</code>)</h3>
+                        <p class="text-xs text-gray-700 mb-3">
+                            Користувач вводить числа по черзі. Як тільки введено <code>0</code> — введення припиняється (сам нуль не враховується).
+                        </p>
+                    </div>
+                    <div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>s = 0
+x = int(input())  # 1-ше число до циклу
+while x != 0:
+    s += x        # додаємо у скарбничку
+    x = int(input()) # наступне число!
+print(s)</code></pre>
+                        <p class="text-[11px] text-amber-900 mt-2 font-medium">
+                            ⚠️ Якщо забути другий <code>x = int(input())</code> усередині циклу — перше число буде додаватися вічно!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Шаблон 2: Розбір цифр числа -->
+                <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-indigo-200 text-indigo-900 px-2.5 py-0.5 rounded">Шаблон 2</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Розбір числа на цифри (<code>% 10</code> і <code>// 10</code>)</h3>
+                        <p class="text-xs text-gray-700 mb-3">
+                            Як знайти суму або кількість цифр числа <code>n</code>? Відрізаємо по одній останній цифрі справа, поки <code>n &gt; 0</code>:
+                        </p>
+                    </div>
+                    <div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>suma = 0
+while n &gt; 0:
+    digit = n % 10  # остання цифра
+    suma += digit
+    n = n // 10     # відкидаємо останню цифру
+print(suma)</code></pre>
+                        <p class="text-[11px] text-indigo-900 mt-2 font-medium">
+                            💡 Для числа <code>347</code>: <code>347 % 10 = 7</code> (взяли цифру 7), а <code>347 // 10 = 34</code> (залишилось 34).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Шаблон 3: Керування break та continue -->
+                <div class="bg-rose-50/70 p-4 rounded-xl border border-rose-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-rose-200 text-rose-900 px-2.5 py-0.5 rounded">Шаблон 3</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Команди <code>break</code> та <code>continue</code></h3>
+                        <p class="text-xs text-gray-700 mb-3">
+                            <code>break</code> миттєво виходить із циклу. <code>continue</code> пропускає решту команд поточного кроку і стрибає на перевірку умови.
+                        </p>
+                    </div>
+                    <div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>i = 0
+while i &lt; 6:
+    i += 1          # Збільшуємо ДО continue!
+    if i == 3:
+        continue    # Пропустить число 3
+    if i == 5:
+        break       # Зупинить цикл на 5
+    print(i)        # Виведе: 1, 2, 4</code></pre>
+                        <p class="text-[11px] text-rose-900 mt-2 font-medium">
+                            ⚠️ Якщо <code>i += 1</code> написати ПІСЛЯ <code>continue</code>, то на <code>i == 3</code> цикл застрягне назавжди!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.1: Інтерактивний розбирач числа на цифри (4 бали) -->
+            <div id="task-w-sim-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔢 Вправа 3.1. Інтерактивна лабораторія: як працюють <code>% 10</code> та <code>// 10</code></h3>
+                    <span id="badge-w-sim-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Введи будь-яке натуральне число (наприклад, <code>4825</code>) і натисни <strong>«Розкласти на цифри по кроках»</strong>, щоб побачити таблицю роботи циклу <code>while n &gt; 0:</code>.
+                </p>
+                <div class="flex flex-wrap items-end gap-3">
+                    <label class="text-xs font-bold text-gray-700">
+                        Число <code>n</code> для розбору:
+                        <input id="sim2-num" type="number" min="1" max="9999999" value="4825" class="block mt-1 w-40 rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm">
+                    </label>
+                    <button onclick="runDigitsSim()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">▶ Розкласти на цифри по кроках</button>
+                </div>
+                <div id="sim2-result" class="hidden space-y-2"></div>
+            </div>
+
+            <!-- ВПРАВА 3.2: Аналіз коду з шаблонами (6 балів) -->
+            <div id="task-w-trace-2" class="task-block bg-indigo-50/50 p-5 rounded-xl border-2 border-indigo-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-indigo-950">🧩 Вправа 3.2. Аналіз коду: суматор, цифри та <code>break</code></h3>
+                    <span id="badge-w-trace-2" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Задача 1 -->
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">1. Накопичення суми</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>s = 0
+k = 1
+while k &lt;= 4:
+    s = s + k
+    k = k + 2
+print(s)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Зверни увагу: крок <code>k = k + 2</code>! Чому дорівнюватиме <code>s</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_a" value="10"> <code>10</code> (сума 1 + 2 + 3 + 4)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_a" value="4"> <code>4</code> (сума 1 + 3)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_a" value="9"> <code>9</code> (сума 1 + 3 + 5)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_a" value="6"> <code>6</code> (сума 2 + 4)</label>
+                        </div>
+                    </div>
+
+                    <!-- Задача 2 -->
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">2. Поділ націло <code>// 10</code></div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>n = 7509
+count = 0
+while n &gt; 0:
+    count += 1
+    n = n // 10
+print(count)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що підраховує і виводить ця програма для <code>n = 7509</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_b" value="21"> <code>21</code> (суму цифр числа 7509)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_b" value="3"> <code>3</code> (кількість ненульових цифр, бо є 0)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_b" value="4"> <code>4</code> (загальну кількість цифр у числі 7509)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_b" value="7"> <code>7</code> (першу цифру числа)</label>
+                        </div>
+                    </div>
+
+                    <!-- Задача 3 -->
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">3. Робота <code>break</code></div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>x = 1
+while x &lt;= 10:
+    if x % 4 == 0:
+        break
+    print(x)
+    x += 1</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Які числа встигне вивести цей цикл до зупинки?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_c" value="1_2_3"> <code>1, 2, 3</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_c" value="1_2_3_4"> <code>1, 2, 3, 4</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_c" value="no_4_8"> Усі числа від 1 до 10, крім 4 та 8</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="wt2_c" value="4_8"> Лише <code>4, 8</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkWTrace2()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-w-trace-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 3.3: Бліц-тест на пастки шаблонів (5 балів) -->
+            <div id="task-w-quiz-2" class="task-block bg-amber-50/70 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">⚡ Вправа 3.3. Бліц-тест: типові пастки у складніших циклах <code>while</code></h3>
+                    <span id="badge-w-quiz-2" class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">1. Що станеться, якщо виконати цей код з <code>continue</code>?</p>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2"><code>x = 1
+while x &lt;= 5:
+    if x == 3:
+        continue
+    print(x)
+    x += 1</code></pre>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_1" value="skip3"> Виведе <code>1, 2, 4, 5</code> і завершиться</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_1" value="inf3"> Виведе <code>1, 2</code>, а коли <code>x</code> стане <code>3</code> — зависне у вічному циклі, бо <code>continue</code> перестрибне через <code>x += 1</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_1" value="stop3"> Виведе <code>1, 2</code> і одразу штатно завершить роботу</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">2. Який оператор дає ОСТАННЮ цифру додатного числа <code>n</code>?</p>
+                        <div class="space-y-1 text-xs mt-3">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_2" value="div"> <code>n // 10</code> (цілочисельне ділення на 10)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_2" value="mod"> <code>n % 10</code> (остача від ділення на 10)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_2" value="float"> <code>n / 10</code> (звичайне ділення на 10)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_2" value="mod2"> <code>n % 2</code> (остача від ділення на 2)</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">3. Користувач вводить числа до <code>0</code>: <code>5</code>, <code>-2</code>, <code>0</code>, <code>9</code>. Які числа обробить цикл <code>while x != 0:</code>?</p>
+                        <div class="space-y-1 text-xs mt-3">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_3" value="all"> Усі чотири числа: <code>5, -2, 0, 9</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_3" value="only5"> Тільки число <code>5</code>, бо <code>-2</code> менше нуля</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_3" value="before0"> Числа <code>5</code> та <code>-2</code> (на <code>0</code> цикл зупиниться, а до <code>9</code> навіть не дійде)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="wq2_3" value="non0"> Числа <code>5, -2, 9</code> (пропустить 0 і піде далі)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkWQuiz2()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Відповісти</button>
+                <div id="feedback-w-quiz-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 4: ПРАКТИЧНИЙ ТРЕНАЖЕР — 6 ОКРЕМИХ ВІДКРИТИХ ЗАДАЧ
+             ===================================================================== -->
+        <section id="part-4" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-emerald-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-emerald-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">4</span>
+                    <span>Практичні завдання</span>
+                </h2>
+                <span class="text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full">45 балів</span>
+            </div>
+
+            <!-- ЗАДАЧА 4.1 (5 балів) -->
+            <div id="task-w-prac-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 1 · Елементарний</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.1. Класичний лічильник від 1 до N</h3>
+                    </div>
+                    <span id="badge-w-prac-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Програма отримує на вхід натуральне число <code>n</code> (<code>n = int(input())</code>). Використовуючи цикл <code>while</code>, виведи всі цілі числа від <code>1</code> до <code>n</code> включно, кожне з нового рядка.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>4</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>1<br>2<br>3<br>4</div>
+                    </div>
+                </div>
+                <div class="bg-blue-50/70 p-3 rounded-lg border border-blue-100 text-xs text-blue-950">
+                    💡 <strong>Підказка-алгоритм:</strong> 1) Зчитай <code>n = int(input())</code>. 2) Створи змінну-лічильник <code>i = 1</code>. 3) Напиши <code>while i &lt;= n:</code>, всередині виводь <code>print(i)</code> та збільшуй <code>i = i + 1</code>.
+                </div>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="w-prac-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-prac-1-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Напиши цикл while для виведення чисел від 1 до n:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWPrac1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="w-prac-1-inp" type="text" value="4" class="w-20 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('w-prac-1-editor', 'w-prac-1-out', 'w-prac-1-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="w-prac-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-prac-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.2 (6 балів) -->
+            <div id="task-w-prac-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 2 · Базовий</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.2. Зворотний відлік від N до 1</h3>
+                    </div>
+                    <span id="badge-w-prac-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зчитай ціле додатне число <code>n = int(input())</code>. Виведи числа у зворотному порядку від <code>n</code> до <code>1</code> включно (кожне з нового рядка).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>3</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>3<br>2<br>1</div>
+                    </div>
+                </div>
+                <div class="bg-blue-50/70 p-3 rounded-lg border border-blue-100 text-xs text-blue-950">
+                    💡 <strong>Підказка-алгоритм:</strong> тут зручно використовувати саму змінну <code>n</code>! Поки <code>n &gt;= 1</code>, виводь <code>print(n)</code> і зменшуй її: <code>n = n - 1</code>.
+                </div>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="w-prac-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-prac-2-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Виведи числа від n до 1 у зворотному порядку:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWPrac2()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="w-prac-2-inp" type="text" value="3" class="w-20 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('w-prac-2-editor', 'w-prac-2-out', 'w-prac-2-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="w-prac-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-prac-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.3 (7 балів) -->
+            <div id="task-w-prac-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 3 · Базовий+</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.3. Усі парні числа до N</h3>
+                    </div>
+                    <span id="badge-w-prac-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">7 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зчитай ціле число <code>n = int(input())</code> (<code>n &gt;= 2</code>). За допомогою циклу <code>while</code> виведи всі додатні <strong>парні числа</strong>, які не перевищують <code>n</code> (тобто <code>2, 4, 6...</code> до <code>n</code> включно).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>7</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>2<br>4<br>6</div>
+                    </div>
+                </div>
+                <div class="bg-blue-50/70 p-3 rounded-lg border border-blue-100 text-xs text-blue-950">
+                    💡 <strong>Підказка-алгоритм:</strong> найпростіший спосіб без жодного <code>if</code> — почати зі значення <code>x = 2</code> і на кожному кроці циклу <code>while x &lt;= n:</code> збільшувати <code>x</code> одразу на 2 (<code>x = x + 2</code>)!
+                </div>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="w-prac-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-prac-3-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Виведи всі парні числа від 2 до n:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWPrac3()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="w-prac-3-inp" type="text" value="7" class="w-20 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('w-prac-3-editor', 'w-prac-3-out', 'w-prac-3-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="w-prac-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-prac-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.4 (8 балів) -->
+            <div id="task-w-prac-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 4 · Середній</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.4. Касовий апарат (Сума чисел до введення нуля)</h3>
+                    </div>
+                    <span id="badge-w-prac-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    На вхід програмі подається послідовність цілих чисел (кожне число з нового рядка). Ознакою завершення введення є число <code>0</code>. Знайди та виведи <strong>суму всіх введених чисел</strong> до нуля.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>15<br>25<br>10<br>0</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>50</div>
+                    </div>
+                </div>
+                <div class="bg-blue-50/70 p-3 rounded-lg border border-blue-100 text-xs text-blue-950">
+                    💡 <strong>Підказка-алгоритм:</strong> переглянь <strong>Шаблон 1</strong> у Частині 3! Створи <code>s = 0</code>, зчитай перше число <code>x = int(input())</code> до циклу. Поки <code>x != 0:</code> додавай <code>s += x</code> і обов'язково зчитуй наступне число <code>x = int(input())</code> всередині циклу!
+                </div>
+                <div class="editor-container" style="height: 180px;">
+                    <pre id="w-prac-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-prac-4-editor" class="code-input font-mono" spellcheck="false">s = 0
+x = int(input())
+# Допиши цикл while для підрахунку суми до 0:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWPrac4()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід (через пробіл):</span>
+                        <input id="w-prac-4-inp" type="text" value="15 25 10 0" class="w-32 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('w-prac-4-editor', 'w-prac-4-out', 'w-prac-4-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="w-prac-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-prac-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.5 (9 балів) -->
+            <div id="task-w-prac-5" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 5 · Дослідницький</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.5. Сума цифр числа</h3>
+                    </div>
+                    <span id="badge-w-prac-5" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">9 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано натуральне число <code>n = int(input())</code>. Використовуючи цикл <code>while</code> та операції взяття остачі <code>% 10</code> і цілочисельного ділення <code>// 10</code>, знайди та виведи <strong>суму всіх цифр</strong> цього числа.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>254</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>11 <span class="text-gray-400 font-sans">(бо 2 + 5 + 4 = 11)</span></div>
+                    </div>
+                </div>
+                <div class="bg-blue-50/70 p-3 rounded-lg border border-blue-100 text-xs text-blue-950">
+                    💡 <strong>Підказка-алгоритм:</strong> створи <code>suma = 0</code>. У циклі <code>while n &gt; 0:</code> додавай останню цифру <code>suma = suma + n % 10</code> та відкидай її <code>n = n // 10</code>. Після циклу виведи <code>print(suma)</code>.
+                </div>
+                <div class="editor-container" style="height: 180px;">
+                    <pre id="w-prac-5-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-prac-5-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+# Обчисли та виведи суму цифр числа n через while:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWPrac5()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="w-prac-5-inp" type="text" value="254" class="w-24 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('w-prac-5-editor', 'w-prac-5-out', 'w-prac-5-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="w-prac-5-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-prac-5" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.6 (10 балів) -->
+            <div id="task-w-prac-6" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 6 · Профі</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.6. Гіпотеза Коллатца (Скільки кроків до одиниці?)</h3>
+                    </div>
+                    <span id="badge-w-prac-6" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">10 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700 leading-relaxed">
+                    Візьмемо натуральне число <code>n = int(input())</code>. Поки <code>n</code> не дорівнює <code>1</code> (<code>while n != 1:</code> або <code>while n &gt; 1:</code>), виконуємо над ним таку операцію:
+                </p>
+                <ul class="list-disc pl-6 text-sm text-gray-700 space-y-1">
+                    <li>якщо <code>n</code> <strong>парне</strong> (<code>n % 2 == 0</code>), ділимо його націло на 2: <code>n = n // 2</code>;</li>
+                    <li>інакше (якщо непарне) — множимо на 3 і додаємо 1: <code>n = n * 3 + 1</code>.</li>
+                </ul>
+                <p class="text-sm text-gray-700">
+                    Порахуй і виведи <strong>кількість кроків</strong>, за яку число <code>n</code> перетвориться на <code>1</code>. (Наприклад, для <code>n = 6</code> ланцюжок такий: <code>6 ➔ 3 ➔ 10 ➔ 5 ➔ 16 ➔ 8 ➔ 4 ➔ 2 ➔ 1</code>, тобто <code>8</code> кроків).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>6</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>8</div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 210px;">
+                    <pre id="w-prac-6-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="w-prac-6-editor" class="code-input font-mono" spellcheck="false">n = int(input())
+steps = 0
+# Поки n > 1, змінюй n за правилом Коллатца і збільшуй steps на 1:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkWPrac6()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий ввід:</span>
+                        <input id="w-prac-6-inp" type="text" value="6" class="w-24 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomCode('w-prac-6-editor', 'w-prac-6-out', 'w-prac-6-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="w-prac-6-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-w-prac-6" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- Фінальний блок підсумків та переходу до циклу for -->
+        <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 text-center space-y-4">
+            <div id="completion-banner" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-xl p-5 mb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mb-1">🎉 Вітаємо! Ти повністю опанував цикл <code>while</code> на 100 балів!</h2>
+                <p class="text-sm sm:text-base text-emerald-700">Усі 16 етапів — від читання коду та виправлення багів до 6 практичних задач — успішно пройдено!</p>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900">Готовий до наступної теми?</h3>
+            <p class="text-sm text-gray-600 max-w-xl mx-auto">
+                Переходь до другого комплексного практикуму — <strong>Цикл <code>for</code> та функція <code>range()</code> у Python</strong>, або повертайся до головного меню курсу.
+            </p>
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <a href="for_loop.html" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    Перейти до уроку: Цикл <code>for</code> →
+                </a>
+                <a href="index.html" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-xl transition">
+                    ← На головну сторінку
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let pyodideInstance = null;
+        let score = 0;
+        const totalSteps = 16;
+        const completedTasks = new Set();
+        const initialEditorValues = {};
+
+        const editorIds = [
+            ['w-bug-1-editor', 'w-bug-1-hl'],
+            ['w-bug-2-editor', 'w-bug-2-hl'],
+            ['w-bug-3-editor', 'w-bug-3-hl'],
+            ['w-bug-4-editor', 'w-bug-4-hl'],
+            ['w-prac-1-editor', 'w-prac-1-hl'],
+            ['w-prac-2-editor', 'w-prac-2-hl'],
+            ['w-prac-3-editor', 'w-prac-3-hl'],
+            ['w-prac-4-editor', 'w-prac-4-hl'],
+            ['w-prac-5-editor', 'w-prac-5-hl'],
+            ['w-prac-6-editor', 'w-prac-6-hl']
+        ];
+
+        function highlightCode(text) {
+            const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return escaped.replace(/(#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:while|for|in|range|break|continue|if|elif|else|and|or|not)\b|\b(?:True|False|None)\b|\b(?:print|input|int|float|str|len|sum|abs|min|max)\b|\b\d+\b)/g, (token) => {
+                if (token.startsWith('#')) return `<span class="hl-comment">${token}</span>`;
+                if (token.startsWith('"') || token.startsWith("'")) return `<span class="hl-string">${token}</span>`;
+                if (/^(True|False|None)$/.test(token)) return `<span class="hl-bool">${token}</span>`;
+                if (/^\d/.test(token)) return `<span class="hl-number">${token}</span>`;
+                if (/^(print|input|int|float|str|len|sum|abs|min|max)$/.test(token)) return `<span class="hl-function">${token}</span>`;
+                return `<span class="hl-keyword">${token}</span>`;
+            });
+        }
+
+        function setupEditor(inputId, hlId) {
+            const input = document.getElementById(inputId);
+            const hl = document.getElementById(hlId);
+            if (!input || !hl) return;
+            initialEditorValues[inputId] = input.value;
+
+            const sync = () => {
+                hl.innerHTML = highlightCode(input.value) + '\n';
+                hl.scrollTop = input.scrollTop;
+                hl.scrollLeft = input.scrollLeft;
+            };
+            input.addEventListener('input', sync);
+            input.addEventListener('scroll', sync);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = input.selectionStart;
+                    const end = input.selectionEnd;
+                    input.setRangeText('    ', start, end, 'end');
+                    sync();
+                }
+            });
+            sync();
+        }
+
+        editorIds.forEach(([inp, hl]) => setupEditor(inp, hl));
+
+        function resetEditor(inputId) {
+            const input = document.getElementById(inputId);
+            if (input && initialEditorValues[inputId] !== undefined) {
+                input.value = initialEditorValues[inputId];
+                input.dispatchEvent(new Event('input'));
+            }
+        }
+
+        // ================= SIMULATOR 1.1 (Step-by-step while trace) =================
+        let sim1State = { active: false, phase: 'init', x: 1, limit: 4, step: 1, iters: 0, logs: [] };
+
+        function clearSim1Highlight() {
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`sim1-line-${i}`).classList.remove('trace-active-line');
+            }
+        }
+
+        function resetSim1() {
+            const start = parseInt(document.getElementById('sim1-start').value) || 1;
+            const limit = parseInt(document.getElementById('sim1-limit').value) || 4;
+            const step = Math.max(1, parseInt(document.getElementById('sim1-step').value) || 1);
+            document.getElementById('sim1-code-start').textContent = start;
+            document.getElementById('sim1-code-limit').textContent = limit;
+            document.getElementById('sim1-code-step').textContent = step;
+            sim1State = { active: false, phase: 'init', x: start, limit, step, iters: 0, logs: [] };
+            clearSim1Highlight();
+            document.getElementById('sim1-var-x').textContent = '—';
+            document.getElementById('sim1-cond').textContent = 'очікування';
+            document.getElementById('sim1-cond').className = 'font-mono text-sm font-bold text-purple-900 mt-1.5';
+            document.getElementById('sim1-iters').textContent = '0';
+            document.getElementById('sim1-explain').textContent = 'Натисни «Зробити 1 крок» або «Пройти весь цикл», щоб розпочати трасування.';
+            document.getElementById('sim1-output').textContent = '';
+        }
+
+        function stepSim1() {
+            clearSim1Highlight();
+            const s = sim1State;
+            if (!s.active) {
+                s.x = parseInt(document.getElementById('sim1-start').value) || 1;
+                s.limit = parseInt(document.getElementById('sim1-limit').value) || 4;
+                s.step = Math.max(1, parseInt(document.getElementById('sim1-step').value) || 1);
+                s.iters = 0;
+                s.logs = [];
+                s.active = true;
+                s.phase = 'check';
+                document.getElementById('sim1-line-1').classList.add('trace-active-line');
+                document.getElementById('sim1-var-x').textContent = s.x;
+                document.getElementById('sim1-explain').textContent = `Рядок 1: Ініціалізували змінну x = ${s.x}. Наступний крок — перевірка умови while.`;
+                return;
+            }
+
+            if (s.phase === 'check') {
+                document.getElementById('sim1-line-2').classList.add('trace-active-line');
+                const ok = s.x <= s.limit;
+                document.getElementById('sim1-cond').textContent = `${s.x} <= ${s.limit} (${ok ? 'True' : 'False'})`;
+                document.getElementById('sim1-cond').className = `font-mono text-sm font-bold mt-1.5 ${ok ? 'text-emerald-700' : 'text-red-600'}`;
+                if (ok) {
+                    s.phase = 'print';
+                    document.getElementById('sim1-explain').textContent = `Рядок 2: Умова ${s.x} <= ${s.limit} істинна (True)! Заходимо в тіло циклу.`;
+                } else {
+                    s.phase = 'finish';
+                    document.getElementById('sim1-explain').textContent = `Рядок 2: Умова ${s.x} <= ${s.limit} хибна (False)! Цикл while завершується, перестрибуємо на рядок 5.`;
+                }
+            } else if (s.phase === 'print') {
+                document.getElementById('sim1-line-3').classList.add('trace-active-line');
+                s.logs.push(String(s.x));
+                s.iters += 1;
+                document.getElementById('sim1-iters').textContent = s.iters;
+                document.getElementById('sim1-output').textContent = s.logs.join('\n');
+                s.phase = 'inc';
+                document.getElementById('sim1-explain').textContent = `Рядок 3: Вивели значення x (${s.x}) на екран.`;
+            } else if (s.phase === 'inc') {
+                document.getElementById('sim1-line-4').classList.add('trace-active-line');
+                const prev = s.x;
+                s.x += s.step;
+                document.getElementById('sim1-var-x').textContent = s.x;
+                s.phase = 'check';
+                document.getElementById('sim1-explain').textContent = `Рядок 4: Збільшили x: ${prev} + ${s.step} = ${s.x}. Повертаємось до рядка 2 для нової перевірки!`;
+            } else if (s.phase === 'finish') {
+                document.getElementById('sim1-line-5').classList.add('trace-active-line');
+                s.logs.push(`Фініш, x = ${s.x}`);
+                document.getElementById('sim1-output').textContent = s.logs.join('\n');
+                s.phase = 'done';
+                document.getElementById('sim1-explain').textContent = `Рядок 5: Цикл завершено! Зверни увагу: після циклу змінна x дорівнює ${s.x}.`;
+                completeTask('w-sim-1', 4);
+            } else if (s.phase === 'done') {
+                resetSim1();
+            }
+        }
+
+        function runAllSim1() {
+            resetSim1();
+            let guard = 0;
+            while (sim1State.phase !== 'done' && guard < 120) {
+                stepSim1();
+                guard++;
+            }
+        }
+
+        // ================= SIMULATOR 3.1 (Digits breakdown) =================
+        function runDigitsSim() {
+            let n = parseInt(document.getElementById('sim2-num').value);
+            const container = document.getElementById('sim2-result');
+            container.classList.remove('hidden');
+            if (isNaN(n) || n <= 0 || n > 99999999) {
+                container.innerHTML = `<div class="p-3 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">Введи додатне ціле число від 1 до 99 999 999.</div>`;
+                return;
+            }
+            let rows = '';
+            let step = 1;
+            let sum = 0;
+            let temp = n;
+            while (temp > 0) {
+                const digit = temp % 10;
+                const nextN = Math.floor(temp / 10);
+                sum += digit;
+                rows += `<tr class="border-b border-gray-100">
+                    <td class="py-1.5 px-3 font-sans font-semibold text-gray-600">Крок ${step}</td>
+                    <td class="py-1.5 px-3">${temp}</td>
+                    <td class="py-1.5 px-3 text-indigo-700 font-bold">${temp} % 10 = ${digit}</td>
+                    <td class="py-1.5 px-3 text-emerald-700 font-bold">${sum}</td>
+                    <td class="py-1.5 px-3">${temp} // 10 = <strong>${nextN}</strong></td>
+                </tr>`;
+                temp = nextN;
+                step++;
+            }
+            container.innerHTML = `
+                <div class="overflow-x-auto bg-white rounded-lg border border-indigo-200 shadow-sm">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="bg-indigo-900 text-white font-sans">
+                            <tr>
+                                <th class="py-2 px-3">Ітерація</th>
+                                <th class="py-2 px-3">Поточне n</th>
+                                <th class="py-2 px-3">Остання цифра (n % 10)</th>
+                                <th class="py-2 px-3">Накопичена сума</th>
+                                <th class="py-2 px-3">Нове n (n // 10)</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+                <div class="text-xs font-semibold text-indigo-900 bg-indigo-50 p-2.5 rounded-lg border border-indigo-200">
+                    ✅ Коли <code>n</code> стало рівним <code>0</code>, умова <code>n &gt; 0</code> дала <code>False</code> і цикл зупинився. Кількість цифр: <strong>${step - 1}</strong>, сума цифр: <strong>${sum}</strong>.
+                </div>
+            `;
+            completeTask('w-sim-2', 4);
+        }
+
+        // ================= PYODIDE SETUP =================
+        async function initPyodideEnv() {
+            try {
+                pyodideInstance = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/' });
+                const wrapperCode = `
+import builtins
+import json
+import sys
+
+def run_test_case(code, inputs_json):
+    inputs = json.loads(inputs_json)
+    outputs = []
+    input_idx = 0
+    line_steps = 0
+
+    def mock_input(prompt=""):
+        nonlocal input_idx
+        if input_idx >= len(inputs):
+            raise EOFError("Програма запитала input(), але тестові дані закінчилися (перевір умову виходу з циклу).")
+        val = inputs[input_idx]
+        input_idx += 1
+        return str(val)
+
+    def mock_print(*args, sep=" ", end="\\n", **kwargs):
+        if len(outputs) >= 150:
+            raise RuntimeError("Цикл вивів понад 150 рядків! Схоже на нескінченний цикл.")
+        outputs.append(sep.join(map(str, args)))
+
+    def trace_lines(frame, event, arg):
+        nonlocal line_steps
+        if event == "line":
+            line_steps += 1
+            if line_steps > 6000:
+                raise RuntimeError("Перевищено ліміт у 6000 кроків! Цикл зациклився (став нескінченним). Перевір зміну змінної та умову while.")
+        return trace_lines
+
+    orig_in, orig_out = builtins.input, builtins.print
+    error_str = ""
+    try:
+        builtins.input, builtins.print = mock_input, mock_print
+        sys.settrace(trace_lines)
+        exec(code, {})
+    except SyntaxError as e:
+        error_str = f"SyntaxError: ряд. {e.lineno}: {e.msg}"
+    except IndentationError as e:
+        error_str = f"IndentationError: ряд. {e.lineno}: {e.msg}"
+    except Exception as e:
+        error_str = f"{type(e).__name__}: {e}"
+    finally:
+        sys.settrace(None)
+        builtins.input, builtins.print = orig_in, orig_out
+
+    return json.dumps({"output": "\\n".join(outputs), "error": error_str})
+`;
+                await pyodideInstance.runPythonAsync(wrapperCode);
+                document.getElementById('loading-overlay').style.display = 'none';
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading-overlay').innerHTML = `
+                    <div class="max-w-md p-6 bg-red-50 border border-red-200 rounded-xl text-red-800">
+                        <h3 class="font-bold text-lg mb-2">Не вдалося завантажити Python</h3>
+                        <p class="text-sm">Перевір підключення до інтернету та онови сторінку.</p>
+                    </div>`;
+            }
+        }
+        window.addEventListener('load', () => {
+            resetSim1();
+            initPyodideEnv();
+        });
+
+        async function executePython(code, inputs = []) {
+            if (!pyodideInstance) return { error: 'Python ще завантажується...' };
+            pyodideInstance.globals.set('user_code_str', code);
+            pyodideInstance.globals.set('user_inputs_json', JSON.stringify(inputs));
+            try {
+                const raw = await pyodideInstance.runPythonAsync('run_test_case(user_code_str, user_inputs_json)');
+                return JSON.parse(raw);
+            } catch (e) {
+                return { error: e.message };
+            }
+        }
+
+        function translateError(err) {
+            if (!err) return '';
+            if (err.includes('IndentationError')) {
+                return `❌ Помилка відступів (${err})! Пам'ятай: усі команди всередині циклу while повинні мати відступ у 4 пробіли (клавіша Tab).`;
+            }
+            if (err.includes('SyntaxError')) {
+                return `❌ Синтаксична помилка (${err}). Перевір, чи стоїть двокрапка ":" у кінці рядка з while і чи правильно записана умова.`;
+            }
+            if (err.includes('NameError')) {
+                return `❌ Невідома змінна (${err}). Перевір, чи створив ти змінну ДО початку циклу while і чи не переплутав літери в її назві.`;
+            }
+            if (err.includes('RuntimeError')) {
+                return `❌ Вічний цикл! ${err}`;
+            }
+            if (err.includes('EOFError')) {
+                return `❌ ${err}`;
+            }
+            return `❌ Помилка виконання: ${err}`;
+        }
+
+        async function runCustomCode(editorId, outputId, inputFieldId = null) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            let inputs = [];
+            if (inputFieldId) {
+                const rawInp = document.getElementById(inputFieldId).value.trim();
+                if (rawInp.length > 0) inputs = rawInp.split(/\s+/);
+            }
+            const res = await executePython(code, inputs);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Програма виконалася, але нічого не вивела на екран)';
+            }
+        }
+
+        function showFeedback(id, isSuccess, htmlMsg) {
+            const el = document.getElementById(id);
+            el.innerHTML = htmlMsg;
+            el.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'border-red-300', 'bg-emerald-100', 'text-emerald-900', 'border-emerald-300', 'border');
+            el.classList.add('border');
+            if (isSuccess) {
+                el.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
+            } else {
+                el.classList.add('bg-red-100', 'text-red-800', 'border-red-300');
+            }
+        }
+
+        function completeTask(taskId, points) {
+            if (completedTasks.has(taskId)) return;
+            completedTasks.add(taskId);
+            score += points;
+
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('steps-counter').textContent = `${completedTasks.size}/${totalSteps}`;
+            const pct = Math.round((completedTasks.size / totalSteps) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            const scoreEl = document.getElementById('score-counter');
+            scoreEl.classList.add('success-anim');
+            setTimeout(() => scoreEl.classList.remove('success-anim'), 600);
+
+            const card = document.getElementById(`task-${taskId}`);
+            if (card) card.classList.add('task-done');
+
+            const badge = document.getElementById(`badge-${taskId}`);
+            if (badge) {
+                badge.textContent = `✅ Виконано (+${points} б.)`;
+                badge.className = 'text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm';
+            }
+
+            if (completedTasks.size === totalSteps) {
+                document.getElementById('completion-banner').classList.remove('hidden');
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 1 =================
+        function checkWTrace1() {
+            const a = document.querySelector('input[name="wt1_a"]:checked')?.value;
+            const b = document.querySelector('input[name="wt1_b"]:checked')?.value;
+            const c = document.querySelector('input[name="wt1_c"]:checked')?.value;
+
+            if (!a || !b || !c) {
+                return showFeedback('feedback-w-trace-1', false, '⚠️ Обери варіант відповіді для кожного з трьох кодів (А, Б та В).');
+            }
+
+            const errors = [];
+            if (a !== '2_3_4') {
+                errors.push('• <strong>Код А:</strong> умова <code>a &lt; 5</code> строга! Коли <code>a</code> стає рівним <code>5</code>, умова <code>5 &lt; 5</code> вже хибна, тому виведуться лише <code>2, 3, 4</code>.');
+            }
+            if (b !== '2_3_4') {
+                errors.push('• <strong>Код Б:</strong> на 1-му кроці при <code>k = 1</code> спочатку виконується <code>k = k + 1</code> (<code>k</code> стає <code>2</code>), і лише потім <code>print(k)</code> друкує <code>2</code>! А на останньому кроці при <code>k = 3</code> воно збільшується до <code>4</code> і друкується <code>4</code>.');
+            }
+            if (c !== '7') {
+                errors.push('• <strong>Код В:</strong> змінна <code>n</code> приймає значення <code>1 ➔ 3 ➔ 5 ➔ 7</code>. Як тільки <code>n</code> стало <code>7</code>, умова <code>7 &lt; 7</code> дала <code>False</code>, цикл завершився, і фінальний <code>print(n)</code> вивів поточне значення <code>7</code>.');
+            }
+
+            if (errors.length > 0) {
+                showFeedback('feedback-w-trace-1', false, '<strong>Є неточності в аналізі:</strong><br>' + errors.join('<br>'));
+            } else {
+                showFeedback('feedback-w-trace-1', true, '✅ Блискуче! Ти безпомилково відстежив строгу нерівність, порядок команд у тілі циклу та фінальне значення змінної після виходу з циклу!');
+                completeTask('w-trace-1', 8);
+            }
+        }
+
+        function checkWQuiz1() {
+            const q1 = document.querySelector('input[name="wq1_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="wq1_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="wq1_3"]:checked')?.value;
+            const q4 = document.querySelector('input[name="wq1_4"]:checked')?.value;
+
+            if (!q1 || !q2 || !q3 || !q4) {
+                return showFeedback('feedback-w-quiz-1', false, '⚠️ Дай відповідь на всі 4 запитання тесту.');
+            }
+
+            const errs = [];
+            if (q1 !== 'zero') errs.push('• <strong>Питання 1:</strong> у старті <code>x = 10</code>. Оскільки <code>while</code> перевіряє умову <em>перед</em> першим кроком, <code>10 &lt; 5</code> одразу <code>False</code>, і тіло циклу не виконається жодного разу (0 разів).');
+            if (q2 !== 'no_assign') errs.push('• <strong>Питання 2:</strong> рядок <code>m + 1</code> без знака <code>=</code> просто додає одиницю в повітрі й не змінює саму змінну <code>m</code>. Треба писати <code>m = m + 1</code> або <code>m += 1</code>.');
+            if (q3 !== '3') errs.push('• <strong>Питання 3:</strong> простежимо значення <code>p</code>: спочатку друкується <code>10</code> (стає 7), потім <code>7</code> (стає 4), потім <code>4 &gt;= 4</code> теж істинне — друкується <code>4</code> (стає 1). Отже, рівно 3 числа: <code>10, 7, 4</code>.');
+            if (q4 !== 'indent') errs.push('• <strong>Питання 4:</strong> у Коді 2 команда <code>print(i)</code> не має відступу, тому вона не входить у цикл і виконається лише один раз після того, як цикл дорахує <code>i</code> до <code>4</code>.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-w-quiz-1', false, '<strong>Зверни увагу на розбір помилок:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-w-quiz-1', true, '✅ Відмінно! Жодна з підступних пасток тебе не провела.');
+                completeTask('w-quiz-1', 8);
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 2 (БАГИ) =================
+        async function checkWBug1() {
+            const code = document.getElementById('w-bug-1-editor').value;
+            if (!/\bwhile\b/.test(code)) return showFeedback('feedback-w-bug-1', false, '❌ Залиш у коді цикл while!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-w-bug-1', false, translateError(res.error));
+            if (res.output.trim() !== '1\n2\n3\n4') {
+                return showFeedback('feedback-w-bug-1', false, `❌ Очікувався вивід:\n1\n2\n3\n4\nА твоя програма вивела:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-w-bug-1', true, '✅ Баг №1 виправлено! Тепер зміна змінної x = x + 1 знаходиться всередині тіла циклу.');
+            completeTask('w-bug-1', 5);
+        }
+
+        async function checkWBug2() {
+            const code = document.getElementById('w-bug-2-editor').value;
+            if (!/\bwhile\b/.test(code)) return showFeedback('feedback-w-bug-2', false, '❌ Залиш у коді цикл while!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-w-bug-2', false, translateError(res.error));
+            if (res.output.trim() !== '1\n2\n3\n4\n5') {
+                return showFeedback('feedback-w-bug-2', false, `❌ Програма повинна вивести числа від 1 до 5 включно:\n1\n2\n3\n4\n5\nЗараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-w-bug-2', true, '✅ Баг №2 виправлено! Спочатку друкуємо поточне k, потім збільшуємо його на 1 і перевіряємо k <= 5.');
+            completeTask('w-bug-2', 5);
+        }
+
+        async function checkWBug3() {
+            const code = document.getElementById('w-bug-3-editor').value;
+            if (!/\bwhile\b/.test(code)) return showFeedback('feedback-w-bug-3', false, '❌ Залиш у коді цикл while!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-w-bug-3', false, translateError(res.error));
+            if (res.output.trim() !== '5\n4\n3\n2\n1\nСтарт!') {
+                return showFeedback('feedback-w-bug-3', false, `❌ Очікується зворотний відлік 5, 4, 3, 2, 1 та слово Старт! у кінці. Зараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-w-bug-3', true, '✅ Баг №3 виправлено! Зворотний відлік працює як годинник: умова n >= 1 та крок n = n - 1.');
+            completeTask('w-bug-3', 5);
+        }
+
+        async function checkWBug4() {
+            const code = document.getElementById('w-bug-4-editor').value;
+            if (!/\bwhile\b/.test(code)) return showFeedback('feedback-w-bug-4', false, '❌ Використай цикл while для обчислення суми!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-w-bug-4', false, translateError(res.error));
+            if (res.output.trim() !== '10') {
+                return showFeedback('feedback-w-bug-4', false, `❌ Сума чисел 1 + 2 + 3 + 4 має дорівнювати 10 (лише одне число у виводі). Твій результат:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-w-bug-4', true, '✅ Баг №4 виправлено! Змінна-накопичувач s = 0 завжди ініціалізується ДО початку циклу.');
+            completeTask('w-bug-4', 5);
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 3 =================
+        function checkWTrace2() {
+            const a = document.querySelector('input[name="wt2_a"]:checked')?.value;
+            const b = document.querySelector('input[name="wt2_b"]:checked')?.value;
+            const c = document.querySelector('input[name="wt2_c"]:checked')?.value;
+
+            if (!a || !b || !c) {
+                return showFeedback('feedback-w-trace-2', false, '⚠️ Обери відповідь для всіх трьох завдань.');
+            }
+            const errs = [];
+            if (a !== '4') errs.push('• <strong>Завдання 1:</strong> оскільки <code>k</code> починається з <code>1</code> і зростає на <code>2</code>, у цикл потраплять лише значення <code>k = 1</code> та <code>k = 3</code> (далі <code>k = 5</code> не проходить умову <code>&lt;= 4</code>). Отже, <code>s = 1 + 3 = 4</code>.');
+            if (b !== '4') errs.push('• <strong>Завдання 2:</strong> кожне ділення <code>n // 10</code> відкидає одну цифру справа (<code>7509 ➔ 750 ➔ 75 ➔ 7 ➔ 0</code>), а <code>count += 1</code> рахує кількість таких кроків, тобто загальну кількість цифр (<code>4</code>).');
+            if (c !== '1_2_3') errs.push('• <strong>Завдання 3:</strong> коли <code>x</code> стає рівним <code>4</code>, умова <code>4 % 4 == 0</code> спрацьовує і <code>break</code> миттєво припиняє цикл ДО команди <code>print(4)</code>. Тому виведуться лише <code>1, 2, 3</code>.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-w-trace-2', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-w-trace-2', true, '✅ Чудово! Ти чудово розумієш роботу суматора, цілочисельного поділу та оператора break.');
+                completeTask('w-trace-2', 6);
+            }
+        }
+
+        function checkWQuiz2() {
+            const q1 = document.querySelector('input[name="wq2_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="wq2_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="wq2_3"]:checked')?.value;
+
+            if (!q1 || !q2 || !q3) {
+                return showFeedback('feedback-w-quiz-2', false, '⚠️ Дай відповідь на всі 3 питання бліц-тесту.');
+            }
+            const errs = [];
+            if (q1 !== 'inf3') errs.push('• <strong>Питання 1:</strong> це класична пастка! Коли <code>x</code> стає <code>3</code>, <code>continue</code> перекидає виконання на початок циклу, пропускаючи <code>x += 1</code>. Тому <code>x</code> назавжди залишається рівним <code>3</code>.');
+            if (q2 !== 'mod') errs.push('• <strong>Питання 2:</strong> останню цифру числа повертає остача від ділення на 10: <code>n % 10</code>.');
+            if (q3 !== 'before0') errs.push('• <strong>Питання 3:</strong> від’ємне число <code>-2</code> не дорівнює нулю (<code>-2 != 0</code> — це <code>True</code>), тому воно нормально обробляється. А на числі <code>0</code> цикл повністю завершується.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-w-quiz-2', false, '<strong>Перевір пояснення:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-w-quiz-2', true, '✅ Правильно! Усі 3 питання бліц-тесту зараховано.');
+                completeTask('w-quiz-2', 5);
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 4 (6 ПРАКТИЧНИХ ЗАДАЧ) =================
+        async function runAutotests(editorId, feedbackId, taskId, points, tests, requireWhile = true) {
+            const code = document.getElementById(editorId).value;
+            if (!code.trim()) {
+                return showFeedback(feedbackId, false, '⚠️ Спочатку напиши код у редакторі.');
+            }
+            if (requireWhile && !/\bwhile\b/.test(code)) {
+                return showFeedback(feedbackId, false, '⚠️ У цьому практикумі потрібно розв’язати задачу саме за допомогою циклу <code>while</code>.');
+            }
+            for (const [inputs, expected] of tests) {
+                const res = await executePython(code, inputs);
+                if (res.error) {
+                    return showFeedback(feedbackId, false, translateError(res.error));
+                }
+                const actual = res.output.trim();
+                if (actual !== expected) {
+                    return showFeedback(
+                        feedbackId,
+                        false,
+                        `❌ <strong>Тест не пройдено!</strong><br>Вхідні дані: <code>${inputs.join(', ')}</code><br>Очікуваний вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${expected}</pre>Твій вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${actual || '(нічого не виведено)'}</pre>`
+                    );
+                }
+            }
+            showFeedback(feedbackId, true, `✅ Відмінно! Усі автоматичні тести (${tests.length} із ${tests.length}) успішно пройдено!`);
+            completeTask(taskId, points);
+        }
+
+        function checkWPrac1() {
+            runAutotests('w-prac-1-editor', 'feedback-w-prac-1', 'w-prac-1', 5, [
+                [[4], '1\n2\n3\n4'],
+                [[1], '1'],
+                [[6], '1\n2\n3\n4\n5\n6']
+            ]);
+        }
+
+        function checkWPrac2() {
+            runAutotests('w-prac-2-editor', 'feedback-w-prac-2', 'w-prac-2', 6, [
+                [[3], '3\n2\n1'],
+                [[1], '1'],
+                [[5], '5\n4\n3\n2\n1']
+            ]);
+        }
+
+        function checkWPrac3() {
+            runAutotests('w-prac-3-editor', 'feedback-w-prac-3', 'w-prac-3', 7, [
+                [[7], '2\n4\n6'],
+                [[8], '2\n4\n6\n8'],
+                [[2], '2']
+            ]);
+        }
+
+        function checkWPrac4() {
+            runAutotests('w-prac-4-editor', 'feedback-w-prac-4', 'w-prac-4', 8, [
+                [[15, 25, 10, 0], '50'],
+                [[7, -3, 11, 0], '15'],
+                [[0], '0'],
+                [[100, 0], '100']
+            ]);
+        }
+
+        function checkWPrac5() {
+            runAutotests('w-prac-5-editor', 'feedback-w-prac-5', 'w-prac-5', 9, [
+                [[254], '11'],
+                [[9008], '17'],
+                [[7], '7'],
+                [[12345], '15']
+            ]);
+        }
+
+        function checkWPrac6() {
+            runAutotests('w-prac-6-editor', 'feedback-w-prac-6', 'w-prac-6', 10, [
+                [[6], '8'],
+                [[1], '0'],
+                [[16], '4'],
+                [[7], '16']
+            ]);
+        }
+    </script>
+</body>
+</html>

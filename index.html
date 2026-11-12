@@ -227,31 +227,69 @@
                 </p>
             </a>
 -->
-            <a href="loops.html" class="nav-card block bg-white p-6 rounded-2xl shadow-lg border-t-4 border-orange-500 cursor-pointer outline-none focus:ring-4 focus:ring-orange-300">
+            <!-- Блок 3.1: Цикл while в Python -->
+            <a href="while_loop.html" class="nav-card block bg-white p-6 rounded-2xl shadow-lg border-t-4 border-orange-500 cursor-pointer outline-none focus:ring-4 focus:ring-orange-300">
                 <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
                     <span class="bg-orange-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">3</span>
-                    Цикли в Python 🔄
+                    Цикл <code>while</code> (Python) 🔄
                 </h2>
                 <div class="schema-container bg-orange-50 p-4 rounded-xl border border-orange-100 mb-4 h-40 flex items-center justify-center">
-                    <div class="font-mono text-sm text-orange-900 bg-white p-4 rounded shadow-inner">
-                        <div><span class="text-purple-700 font-bold">while</span> умова:</div>
-                        <div class="pl-4">повторити()</div>
-                        <div class="mt-2"><span class="text-purple-700 font-bold">for</span> x <span class="text-purple-700 font-bold">in</span> range(n):</div>
-                        <div class="pl-4">повторити()</div>
+                    <div class="font-mono text-sm text-orange-900 bg-white p-4 rounded shadow-inner w-full max-w-xs">
+                        <div><span class="text-blue-700">x</span> = <span class="text-emerald-700">1</span></div>
+                        <div><span class="text-purple-700 font-bold">while</span> x &lt;= <span class="text-emerald-700">5</span>:</div>
+                        <div class="pl-4">print(x)</div>
+                        <div class="pl-4">x = x + <span class="text-emerald-700">1</span></div>
                     </div>
                 </div>
                 <p class="text-sm text-gray-600">
-                    Повторення команд за допомогою циклів <code>while</code> і <code>for</code>, функція <code>range()</code> та керування циклом.
+                    Цикл із передумовою: покрокове трасування, типові пастки, виправлення багів, розбір цифр числа (<code>% 10</code>, <code>// 10</code>) та 6 практичних задач.
                 </p>
             </a>
 
-            <a href="loops_cpp.html" class="nav-card block bg-white p-6 rounded-2xl shadow-lg border-t-4 border-teal-600 cursor-pointer outline-none focus:ring-4 focus:ring-teal-300">
+            <!-- Блок 3.2: Цикл for в Python -->
+            <a href="for_loop.html" class="nav-card block bg-white p-6 rounded-2xl shadow-lg border-t-4 border-teal-600 cursor-pointer outline-none focus:ring-4 focus:ring-teal-300">
                 <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
-                    <span class="bg-teal-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">3</span>
-                    Цикли в C++
+                    <span class="bg-teal-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">4</span>
+                    Цикл <code>for</code> (Python) 🔁
                 </h2>
                 <div class="schema-container bg-teal-50 p-4 rounded-xl border border-teal-100 mb-4 h-40 flex items-center justify-center">
-                    <div class="font-mono text-sm text-teal-900 bg-white p-4 rounded shadow-inner">
+                    <div class="font-mono text-sm text-teal-900 bg-white p-4 rounded shadow-inner w-full max-w-xs">
+                        <div><span class="text-purple-700 font-bold">for</span> i <span class="text-purple-700 font-bold">in</span> range(<span class="text-emerald-700">1</span>, n + <span class="text-emerald-700">1</span>):</div>
+                        <div class="pl-4">suma += i</div>
+                        <div class="mt-1 text-xs text-gray-400"># range(start, stop, step)</div>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Цикл із параметром та три форми <code>range()</code>: візуальна шкала діапазонів, лабораторія дебагінгу, суматори, дільники та 6 практичних задач.
+                </p>
+            </a>
+
+            <!-- Блок 4: Списки (Масиви) в Python -->
+            <a href="lists.html" class="nav-card block bg-white p-6 rounded-2xl shadow-lg border-t-4 border-red-500 cursor-pointer outline-none focus:ring-4 focus:ring-red-300">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+                    <span class="bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">5</span>
+                    Списки (Масиви) 📚
+                </h2>
+                <div class="schema-container bg-red-50 p-4 rounded-xl border border-red-100 mb-4 h-40 flex items-center justify-center">
+                    <div class="font-mono text-sm text-red-900 bg-white p-4 rounded shadow-inner w-full max-w-xs">
+                        <div><span class="text-blue-700">a</span> = [<span class="text-emerald-700">10</span>, <span class="text-emerald-700">25</span>, <span class="text-emerald-700">40</span>, <span class="text-emerald-700">55</span>]</div>
+                        <div>a.<span class="text-amber-700 font-bold">append</span>(<span class="text-emerald-700">70</span>)</div>
+                        <div><span class="text-purple-700 font-bold">print</span>(a[<span class="text-emerald-700">0</span>], a[<span class="text-emerald-700">-1</span>], <span class="text-purple-700 font-bold">sum</span>(a))</div>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Одновимірні списки (<code>list</code>): індексація з нуля, від'ємні індекси, зрізи, методи (<code>append</code>, <code>pop</code>, <code>sort</code>), перебір та задачі аналізу масивів.
+                </p>
+            </a>
+
+            <!-- Блок 6: Цикли в C++ -->
+            <a href="loops_cpp.html" class="nav-card block bg-white p-6 rounded-2xl shadow-lg border-t-4 border-slate-600 cursor-pointer outline-none focus:ring-4 focus:ring-slate-300">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+                    <span class="bg-slate-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">6</span>
+                    Цикли в C++
+                </h2>
+                <div class="schema-container bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4 h-40 flex items-center justify-center">
+                    <div class="font-mono text-sm text-slate-900 bg-white p-4 rounded shadow-inner">
                         <div><span class="text-teal-700 font-bold">while</span> (умова) { ... }</div>
                         <div class="mt-2"><span class="text-teal-700 font-bold">for</span> (int i = 0; i &lt; n; ++i) { ... }</div>
                     </div>

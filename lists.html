@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний урок: Списки (Масиви) у Python</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .section-block, .task-block {
+            transition: all 0.3s ease;
+        }
+        .task-done {
+            border-color: #10b981 !important;
+            background-color: #f0fdf4 !important;
+        }
+        .editor-container {
+            position: relative;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            border: 2px solid #374151;
+        }
+        .editor-container:focus-within {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
+        .code-highlight, .code-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0.875rem 1rem;
+            margin: 0;
+            border: none;
+            font-size: 0.875rem;
+            line-height: 1.55;
+            white-space: pre;
+            overflow: auto;
+            tab-size: 4;
+        }
+        .code-input {
+            color: transparent;
+            background: transparent;
+            caret-color: #ffffff;
+            z-index: 10;
+            resize: none;
+            outline: none;
+        }
+        .code-highlight {
+            color: #d4d4d4;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hl-keyword { color: #c586c0; font-weight: 700; }
+        .hl-function { color: #dcdcaa; }
+        .hl-string { color: #ce9178; }
+        .hl-number { color: #b5cea8; }
+        .hl-comment { color: #6a9955; font-style: italic; }
+        .hl-bool { color: #569cd6; font-weight: 700; }
+
+        .success-anim {
+            animation: bounce-success 0.5s ease;
+            color: #059669;
+            font-weight: 800;
+        }
+        @keyframes bounce-success {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #ef4444;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .cell-active {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px -3px rgba(239, 68, 68, 0.25);
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-md w-full px-4 py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <a href="index.html" class="font-semibold text-sm sm:text-base text-red-700 hover:text-red-900 flex items-center gap-1">
+                    <span>←</span> <span>Головне меню</span>
+                </a>
+                <span class="text-gray-300">|</span>
+                <a href="for_loop.html" class="text-xs sm:text-sm font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition">
+                    ← Цикл <code>for</code>
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 max-w-xs sm:max-w-sm">
+                <span class="font-bold text-xs sm:text-sm text-gray-600 hidden md:inline">Прогрес:</span>
+                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="progress-bar" class="bg-gradient-to-r from-red-500 to-rose-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="steps-counter" class="text-xs font-bold text-gray-500 whitespace-nowrap">0/16</span>
+            </div>
+
+            <div class="font-bold text-sm sm:text-base text-red-800 bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg whitespace-nowrap shadow-inner">
+                Бали: <span id="score-counter">0</span>/100
+            </div>
+        </div>
+    </header>
+
+    <!-- Pyodide Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/95 z-[60] flex flex-col items-center justify-center px-5 text-center">
+        <div class="loader mb-4"></div>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Завантаження інтерактивного середовища Python...</h2>
+        <p class="text-sm text-gray-500 mt-2 max-w-md">Готуємо інтерпретатор Pyodide прямо у браузері.</p>
+    </div>
+
+    <main class="max-w-5xl mx-auto mt-8 px-4 space-y-10">
+
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Списки (Масиви) у Python 📚</h1>
+            <p class="text-lg text-gray-600">Зберігання наборів даних, індексація, зрізи, методи списків та алгоритми аналізу масивів</p>
+        </div>
+
+        <!-- =====================================================================
+             ЧАСТИНА 1: ІНДЕКСАЦІЯ, ДОВЖИНА ТА ЗРІЗИ СПИСКІВ
+             ===================================================================== -->
+        <section id="part-1" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-red-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-red-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">1</span>
+                    <span>Будова списку: індекси, довжина <code>len()</code> та зрізи</span>
+                </h2>
+                <span class="text-xs font-bold text-red-800 bg-red-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія + Візуальна схема -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-red-50 p-5 rounded-xl border border-red-200">
+                        <h3 class="font-bold text-red-950 text-lg mb-2">🧠 Що таке список (<code>list</code>)?</h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            Звичайна змінна схожа на одну коробку, в яку вміщується лише одне значення. А <strong>список</strong> — це потяг із пронумерованих вагонів у квадратних дужках <code>[ ]</code>, де кожен елемент стоїть на своєму місці (має свій <strong>індекс</strong>).
+                        </p>
+                        <ul class="list-disc pl-5 text-xs sm:text-sm text-gray-700 space-y-1">
+                            <li><strong>Нумерація з нуля:</strong> перший елемент завжди має індекс <code>[0]</code>, другий — <code>[1]</code>, а останній — <code>[len(a) - 1]</code>.</li>
+                            <li><strong>Від'ємні індекси:</strong> рахують з кінця! Останній елемент — це <code>[-1]</code>, передостанній — <code>[-2]</code>.</li>
+                            <li><strong>Зміна елемента:</strong> списки змінні — запис <code>a[0] = 99</code> замінить перший елемент на <code>99</code>.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-amber-50 p-4 rounded-xl border-l-4 border-amber-500 text-sm text-amber-950">
+                        ⚠️ <strong>Типова пастка <code>IndexError</code>:</strong> якщо у списку <code>5</code> елементів (<code>len(a) == 5</code>), то їхні індекси: <code>0, 1, 2, 3, 4</code>. Спроба звернутися до <code>a[5]</code> викличе помилку <code>IndexError: list index out of range</code>!
+                    </div>
+                </div>
+
+                <!-- Приклад коду -->
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2 flex justify-between">
+                        <span>Базові операції зі списком</span>
+                        <span class="text-red-400">Python 3</span>
+                    </div>
+                    <div class="leading-relaxed text-xs sm:text-sm">
+                        <div><span class="text-blue-300">nums</span> = [<span class="hl-number">10</span>, <span class="hl-number">25</span>, <span class="hl-number">40</span>, <span class="hl-number">70</span>, <span class="hl-number">90</span>]</div>
+                        <div class="mt-1"><span class="hl-function">print</span>(<span class="text-blue-300">nums</span>[<span class="hl-number">0</span>]) &nbsp;&nbsp;&nbsp;<span class="hl-comment"># 10 (перший)</span></div>
+                        <div><span class="hl-function">print</span>(<span class="text-blue-300">nums</span>[-<span class="hl-number">1</span>]) &nbsp;&nbsp;<span class="hl-comment"># 90 (останній)</span></div>
+                        <div><span class="hl-function">print</span>(<span class="hl-function">len</span>(<span class="text-blue-300">nums</span>)) &nbsp;<span class="hl-comment"># 5 (кількість)</span></div>
+                        <div class="mt-2"><span class="hl-comment"># Зріз [start : stop] — stop НЕ входить!</span></div>
+                        <div><span class="hl-function">print</span>(<span class="text-blue-300">nums</span>[<span class="hl-number">1</span>:<span class="hl-number">4</span>]) &nbsp;<span class="hl-comment"># [25, 40, 70]</span></div>
+                        <div><span class="hl-function">print</span>(<span class="text-blue-300">nums</span>[::-<span class="hl-number">1</span>]) <span class="hl-comment"># розворот списку</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.1: Інтерактивний дослідник індексів та зрізів (4 бали) -->
+            <div id="task-l-sim-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔬 Вправа 1.1. Інтерактивний рентген списку: індекси та зрізи</h3>
+                    <span id="badge-l-sim-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Натискай на будь-яку комірку списку нижче або обирай готові вирази (індекси та зрізи), щоб побачити, які саме елементи повертає Python!
+                </p>
+
+                <!-- Візуальна схема комірок масиву -->
+                <div class="bg-white p-4 rounded-xl border border-gray-200 overflow-x-auto">
+                    <div class="text-xs font-mono text-gray-500 mb-2">a = [15, 42, -8, 90, 33, 71] &nbsp;&nbsp;(len(a) = 6)</div>
+                    <div id="lsim1-cells" class="grid grid-cols-6 gap-2 min-w-[420px] text-center font-mono">
+                        <!-- Заповнюється JS -->
+                    </div>
+                </div>
+
+                <!-- Кнопки швидких експериментів -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-gray-600 uppercase mr-1">Протестуй вираз:</span>
+                    <button onclick="testSliceExpr('a[0]', [0], '15 (перший елемент має індекс 0)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[0]</button>
+                    <button onclick="testSliceExpr('a[2]', [2], '-8 (третій за рахунком елемент має індекс 2)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[2]</button>
+                    <button onclick="testSliceExpr('a[-1]', [5], '71 (індекс -1 завжди вказує на останній елемент)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[-1]</button>
+                    <button onclick="testSliceExpr('a[-2]', [4], '33 (індекс -2 — передостанній елемент)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[-2]</button>
+                    <button onclick="testSliceExpr('a[1:4]', [1, 2, 3], '[42, -8, 90] (індекси 1, 2, 3; права межа 4 НЕ входить!)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[1:4]</button>
+                    <button onclick="testSliceExpr('a[:3]', [0, 1, 2], '[15, 42, -8] (від початку до індексу 3 не включно)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[:3]</button>
+                    <button onclick="testSliceExpr('a[::2]', [0, 2, 4], '[15, -8, 33] (усі елементи від початку до кінця з кроком 2)')" class="bg-white hover:bg-red-50 border border-gray-300 hover:border-red-400 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition">a[::2]</button>
+                </div>
+
+                <div id="lsim1-info" class="bg-red-50 border border-red-200 text-red-950 rounded-lg p-3 text-xs sm:text-sm font-medium">
+                    Натисни на будь-яку кнопку виразу або комірку масиву вище, щоб дослідити індексацію та отримати 4 бали.
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.2: Тренажер аналізу коду (8 балів) -->
+            <div id="task-l-trace-1" class="task-block bg-blue-50/50 p-5 rounded-xl border-2 border-blue-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-blue-950">🕵️ Вправа 1.2. Тренажер аналізу коду: індекси, заміна та зрізи</h3>
+                    <span id="badge-l-trace-1" class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Код А -->
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-blue-700 uppercase mb-2">Код А: Прямий і від'ємний індекс</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>a = [5, 10, 15, 20]
+x = a[1] + a[-1]
+print(x)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Чому дорівнює сума <code>a[1] + a[-1]</code>?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_a" value="25"> <code>25</code> (бо 5 + 20)</label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_a" value="30"> <code>30</code> (бо a[1] — це 10, а a[-1] — це 20)</label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_a" value="0"> <code>0</code> (бо індекси 1 і -1 взаємознищуються)</label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_a" value="20"> <code>20</code> (бо 5 + 15)</label>
+                        </div>
+                    </div>
+
+                    <!-- Код Б -->
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-purple-700 uppercase mb-2">Код Б: Зміна елемента</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>arr = [4, 7, 2]
+arr[0] = arr[1] + arr[2]
+print(arr)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Який вигляд матиме список <code>arr</code> після виконання?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_b" value="9_7_2"> <code>[9, 7, 2]</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_b" value="4_11_2"> <code>[4, 11, 2]</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_b" value="11_7_2"> <code>[11, 7, 2]</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_b" value="4_7_9"> <code>[4, 7, 9]</code></label>
+                        </div>
+                    </div>
+
+                    <!-- Код В -->
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-emerald-700 uppercase mb-2">Код В: Зріз списку</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>items = [10, 20, 30, 40, 50]
+sub = items[1:4]
+print(sub)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Які елементи потраплять у зріз <code>items[1:4]</code>?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_c" value="10_20_30_40"> <code>[10, 20, 30, 40]</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_c" value="20_30_40_50"> <code>[20, 30, 40, 50]</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_c" value="20_30_40"> <code>[20, 30, 40]</code></label>
+                            <label class="flex items-center gap-2 p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="lt1_c" value="10_40"> <code>[10, 40]</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkLTrace1()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз коду</button>
+                <div id="feedback-l-trace-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 1.3: Тест на підступні випадки індексації (8 балів) -->
+            <div id="task-l-quiz-1" class="task-block bg-yellow-50/70 p-5 rounded-xl border-2 border-yellow-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-yellow-950">🎯 Вправа 1.3. Тест-перевірка: підступні ситуації з індексами та <code>len()</code></h3>
+                    <span id="badge-l-quiz-1" class="text-xs font-bold bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">1. Дано список <code>a = [8, 12, 5, 19]</code>. Що виведе команда <code>print(a[len(a)])</code>?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_1" value="19"> Число <code>19</code> (останній елемент)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_1" value="4"> Число <code>4</code> (довжину списку)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_1" value="err"> Виникне помилка <code>IndexError</code>, бо <code>len(a)</code> дорівнює <code>4</code>, а максимальний індекс — <code>3</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_1" value="8"> Число <code>8</code> (перейде по колу на початок)</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">2. Який вираз гарантовано повертає ОСТАННІЙ елемент будь-якого непорожнього списку <code>a</code>?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_2" value="len"> <code>a[len(a)]</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_2" value="minus1"> <code>a[-1]</code> або <code>a[len(a) - 1]</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_2" value="minus0"> <code>a[-0]</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_2" value="last"> <code>a.last()</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">3. Що робить відомий у Python зріз <code>a[::-1]</code>?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_3" value="del"> Видаляє останній елемент зі списку</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_3" value="rev"> Повертає копію списку <code>a</code> у зворотному порядку (від кінця до початку)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_3" value="only_last"> Повертає список лише з одного останнього елемента</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_3" value="minus"> Віднімає 1 від кожного числа у списку</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-sm text-gray-900 mb-2">4. Чому дорівнює <code>len(data)</code> для списку <code>data = [10, [20, 30], 40]</code>?</p>
+                        <div class="space-y-1.5 text-xs sm:text-sm">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_4" value="4"> <code>4</code> (бо всередині чотири числа: 10, 20, 30, 40)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_4" value="3"> <code>3</code> (бо на верхньому рівні три елементи: число <code>10</code>, вкладений список <code>[20, 30]</code> та число <code>40</code>)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_4" value="2"> <code>2</code> (рахуються лише звичайні числа 10 і 40)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="lq1_4" value="err"> Такі списки створювати заборонено</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkLQuiz1()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити відповіді тесту</button>
+                <div id="feedback-l-quiz-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 2: ПОШУК ТА ВИПРАВЛЕННЯ ПОМИЛОК У РОБОТІ ЗІ СПИСКАМИ
+             ===================================================================== -->
+        <section id="part-2" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-rose-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-rose-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">2</span>
+                    <span>Пошук та виправлення помилок у роботі зі списками</span>
+                </h2>
+                <span class="text-xs font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- БАГ 1: Помилка першого та останнього індексу -->
+            <div id="task-l-bug-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.1. Баг №1: Перший та останній елементи (<code>IndexError</code>)</h3>
+                    <span id="badge-l-bug-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> вивести перший елемент списку (<code>100</code>) та останній елемент списку (<code>500</code>), кожен з нового рядка. <br>
+                    <strong>Що пішло не так:</strong> автор забув, що нумерація починається з <code>0</code>, і написав <code>nums[1]</code> для першого та <code>nums[5]</code> для останнього (що взагалі викликає <code>IndexError</code>!). Виправ обидва індекси.
+                </p>
+                <div class="editor-container" style="height: 120px;">
+                    <pre id="l-bug-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-bug-1-editor" class="code-input font-mono" spellcheck="false">nums = [100, 200, 300, 400, 500]
+print(nums[1])
+print(nums[5])</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('l-bug-1-editor', 'l-bug-1-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkLBug1()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('l-bug-1-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="l-bug-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-bug-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 2: Пастка a = a.append() -->
+            <div id="task-l-bug-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.2. Баг №2: Пастка <code>a = a.append(x)</code> (Куди зник список?!)</h3>
+                    <span id="badge-l-bug-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> додати число <code>40</code> у кінець списку <code>a = [10, 20, 30]</code> і вивести <code>[10, 20, 30, 40]</code>. <br>
+                    <strong>Що пішло не так:</strong> метод <code>a.append(40)</code> сам змінює список <code>a</code> на місці й повертає <code>None</code>! Коли учень написав <code>a = a.append(40)</code>, він стер свій список і записав у змінну <code>a</code> порожнечу (<code>None</code>). Прибери зайве присвоєння <code>a =</code> перед викликом методу!
+                </p>
+                <div class="editor-container" style="height: 120px;">
+                    <pre id="l-bug-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-bug-2-editor" class="code-input font-mono" spellcheck="false">a = [10, 20, 30]
+a = a.append(40)
+print(a)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('l-bug-2-editor', 'l-bug-2-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkLBug2()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('l-bug-2-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="l-bug-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-bug-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 3: pop(індекс) проти remove(значення) -->
+            <div id="task-l-bug-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.3. Баг №3: Плутанина між <code>pop()</code> та <code>remove()</code></h3>
+                    <span id="badge-l-bug-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> видалити зі списку <code>scores = [12, 8, 10, 11]</code> <strong>перший за рахунком елемент</strong> (за індексом <code>0</code>, тобто число <code>12</code>) і вивести <code>[8, 10, 11]</code>. <br>
+                    <strong>Що пішло не так:</strong> метод <code>.remove(0)</code> шукає в списку <em>значення</em> <code>0</code> (якого там немає, тому виникає <code>ValueError</code>!), тоді як видалення за <em>індексом</em> виконує метод <code>.pop(0)</code>. Заміни метод на правильний!
+                </p>
+                <div class="editor-container" style="height: 120px;">
+                    <pre id="l-bug-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-bug-3-editor" class="code-input font-mono" spellcheck="false">scores = [12, 8, 10, 11]
+scores.remove(0)
+print(scores)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('l-bug-3-editor', 'l-bug-3-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkLBug3()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('l-bug-3-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="l-bug-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-bug-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 4: Зміна елементів списку в циклі -->
+            <div id="task-l-bug-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.4. Баг №4: Чому список не змінився під час перебору?</h3>
+                    <span id="badge-l-bug-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    <strong>Завдання програми:</strong> помножити кожен елемент списку <code>a = [2, 5, 8]</code> на <code>10</code>, щоб вивести <code>[20, 50, 80]</code>. <br>
+                    <strong>Що пішло не так:</strong> цикл <code>for x in a:</code> копіює число у тимчасову змінну <code>x</code>, тому <code>x = x * 10</code> не змінює сам список <code>a</code>! Щоб змінювати елементи списку на місці, треба перебирати індекси: <code>for i in range(len(a)):</code> та змінювати <code>a[i] = a[i] * 10</code>. Виправ цикл!
+                </p>
+                <div class="editor-container" style="height: 140px;">
+                    <pre id="l-bug-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-bug-4-editor" class="code-input font-mono" spellcheck="false">a = [2, 5, 8]
+for x in a:
+    x = x * 10
+print(a)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('l-bug-4-editor', 'l-bug-4-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkLBug4()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('l-bug-4-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="l-bug-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-bug-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 3: МЕТОДИ СПИСКІВ, ФУНКЦІЇ АНАЛІЗУ ТА ПЕРЕБІР У ЦИКЛІ
+             ===================================================================== -->
+        <section id="part-3" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-indigo-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-indigo-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">3</span>
+                    <span>Методи списків, вбудовані функції та способи перебору</span>
+                </h2>
+                <span class="text-xs font-bold text-indigo-900 bg-indigo-100 px-3 py-1 rounded-full">15 балів</span>
+            </div>
+
+            <!-- Картки методів та перебору -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Методи модифікації -->
+                <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase bg-indigo-200 text-indigo-900 px-2.5 py-0.5 rounded">Головні методи списку</span>
+                    <h3 class="font-bold text-gray-900">Додавання, видалення, сортування</h3>
+                    <ul class="text-xs text-gray-700 space-y-1.5 font-mono">
+                        <li><code class="font-bold text-indigo-800">a.append(x)</code> — додати <code>x</code> у кінець</li>
+                        <li><code class="font-bold text-indigo-800">a.insert(i, x)</code> — вставити <code>x</code> на індекс <code>i</code></li>
+                        <li><code class="font-bold text-rose-700">a.pop(i)</code> — видалити елемент за індексом <code>i</code> (без аргументу — останній)</li>
+                        <li><code class="font-bold text-rose-700">a.remove(x)</code> — видалити перше входження значення <code>x</code></li>
+                        <li><code class="font-bold text-emerald-800">a.sort()</code> — відсортувати за зростанням</li>
+                        <li><code class="font-bold text-emerald-800">a.reverse()</code> — розвернути список</li>
+                        <li><code class="font-bold text-purple-800">a.count(x)</code> — скільки разів зустрічається <code>x</code></li>
+                    </ul>
+                </div>
+
+                <!-- Вбудовані функції та введення -->
+                <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-emerald-200 text-emerald-900 px-2.5 py-0.5 rounded">Швидкий аналіз та ввід</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">Вбудовані функції Python</h3>
+                        <ul class="text-xs text-gray-700 space-y-1 font-mono mb-3">
+                            <li><code class="font-bold text-emerald-900">len(a)</code> — кількість елементів</li>
+                            <li><code class="font-bold text-emerald-900">sum(a)</code> — сума всіх чисел списку</li>
+                            <li><code class="font-bold text-emerald-900">min(a)</code> / <code class="font-bold text-emerald-900">max(a)</code> — мінімум / максимум</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-emerald-950 mb-1">Зчитування списку чисел з одного рядка:</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg overflow-x-auto"><code>a = list(map(int, input().split()))
+# Ввід "10 20 30" ➔ [10, 20, 30]</code></pre>
+                    </div>
+                </div>
+
+                <!-- Два види перебору -->
+                <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded">Перебір у циклі for</span>
+                        <h3 class="font-bold text-gray-900 mt-2 mb-1">За значеннями чи за індексами?</h3>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code># 1. За значеннями (лише читаємо):
+for x in a:
+    if x &gt; 0:
+        print(x)
+
+# 2. За індексами (зміна або сусіди):
+for i in range(len(a)):
+    a[i] = a[i] * 2</code></pre>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.1: Інтерактивний тренажер методів списку (4 бали) -->
+            <div id="task-l-sim-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🎛 Вправа 3.1. Інтерактивний пульт керування списком (Лабораторія методів)</h3>
+                    <span id="badge-l-sim-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Випробуй методи списку наживо! Вводь число або індекс і натискай кнопки методів, щоб побачити, як змінюється масив <code>nums</code> і яка команда Python при цьому виконується.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <!-- Панель методів -->
+                    <div class="md:col-span-6 bg-white p-4 rounded-xl border border-gray-200 space-y-3">
+                        <div class="flex flex-wrap gap-3 items-center pb-2 border-b border-gray-100 text-xs">
+                            <label class="font-semibold text-gray-700">
+                                Значення <code>x</code>:
+                                <input id="lsim2-val" type="number" value="25" class="w-16 border border-gray-300 rounded px-2 py-1 font-mono ml-1">
+                            </label>
+                            <label class="font-semibold text-gray-700">
+                                Індекс <code>i</code>:
+                                <input id="lsim2-idx" type="number" value="1" min="0" max="10" class="w-14 border border-gray-300 rounded px-2 py-1 font-mono ml-1">
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                            <button onclick="runListMethod('append')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">➕ nums.append(x)</button>
+                            <button onclick="runListMethod('insert')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">📌 nums.insert(i, x)</button>
+                            <button onclick="runListMethod('pop_last')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">🗑 nums.pop()</button>
+                            <button onclick="runListMethod('pop_idx')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">✂️ nums.pop(i)</button>
+                            <button onclick="runListMethod('remove')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">🎯 nums.remove(x)</button>
+                            <button onclick="runListMethod('sort')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">📊 nums.sort()</button>
+                            <button onclick="runListMethod('reverse')" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-3 rounded-lg text-left transition">🔄 nums.reverse()</button>
+                            <button onclick="runListMethod('reset')" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-sans font-bold py-2 px-3 rounded-lg text-center transition">↺ Скинути список</button>
+                        </div>
+                    </div>
+
+                    <!-- Відображення стану масиву -->
+                    <div class="md:col-span-6 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl flex flex-col justify-between font-mono">
+                        <div>
+                            <div class="text-xs text-gray-400 font-sans uppercase mb-1">Поточний стан списку nums:</div>
+                            <div id="lsim2-array-view" class="flex flex-wrap gap-2 py-2 min-h-[54px]"></div>
+                        </div>
+                        <div id="lsim2-log" class="text-xs bg-black/40 text-amber-300 p-2.5 rounded border border-gray-700 my-2">
+                            Виконай будь-яку операцію зліва...
+                        </div>
+                        <div class="grid grid-cols-4 gap-2 text-center text-xs pt-2 border-t border-gray-700">
+                            <div><span class="text-gray-400 block text-[10px]">len(nums)</span><span id="lsim2-len" class="font-bold text-white">4</span></div>
+                            <div><span class="text-gray-400 block text-[10px]">sum(nums)</span><span id="lsim2-sum" class="font-bold text-emerald-400">60</span></div>
+                            <div><span class="text-gray-400 block text-[10px]">min(nums)</span><span id="lsim2-min" class="font-bold text-blue-300">5</span></div>
+                            <div><span class="text-gray-400 block text-[10px]">max(nums)</span><span id="lsim2-max" class="font-bold text-rose-400">30</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.2: Аналіз коду з методами та циклами (6 балів) -->
+            <div id="task-l-trace-2" class="task-block bg-indigo-50/50 p-5 rounded-xl border-2 border-indigo-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-indigo-950">🧩 Вправа 3.2. Аналіз коду: методи та перебір масиву</h3>
+                    <span id="badge-l-trace-2" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">1. Комбінація методів</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>a = [10, 20, 30]
+a.append(40)
+a.pop(1)
+print(a)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Який список буде виведено на екран?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_a" value="20_30_40"> <code>[20, 30, 40]</code> (видалиться 10)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_a" value="10_30_40"> <code>[10, 30, 40]</code> (бо індекс 1 — це число 20)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_a" value="10_20_30"> <code>[10, 20, 30]</code> (видалиться останній 40)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_a" value="err"> Виникне помилка, бо числа 1 немає у списку</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">2. Фільтрація за умовою</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>nums = [3, 12, 7, 15, 4]
+k = 0
+for x in nums:
+    if x &gt; 6:
+        k += 1
+print(k)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що підраховує і виводить змінна <code>k</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_b" value="34"> <code>34</code> (суму чисел 12 + 7 + 15)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_b" value="3"> <code>3</code> (кількість елементів, більших за 6: це 12, 7 і 15)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_b" value="2"> <code>2</code> (лише 12 і 15)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_b" value="5"> <code>5</code> (довжину всього списку)</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">3. Порівняння сусідів</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>a = [5, 8, 6, 9]
+res = []
+for i in range(1, len(a)):
+    if a[i] &gt; a[i - 1]:
+        res.append(a[i])
+print(res)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Які елементи потраплять у список <code>res</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_c" value="8_9"> <code>[8, 9]</code> (елементи, які більші за свого попереднього сусіда зліва)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_c" value="5_8_9"> <code>[5, 8, 9]</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_c" value="8_6_9"> <code>[8, 6, 9]</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="lt2_c" value="1_3"> <code>[1, 3]</code> (індекси цих елементів)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkLTrace2()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-l-trace-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 3.3: Бліц-тест по методах і алгоритмах масивів (5 балів) -->
+            <div id="task-l-quiz-2" class="task-block bg-amber-50/70 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">⚡ Вправа 3.3. Бліц-тест: методи та алгоритми обробки списків</h3>
+                    <span id="badge-l-quiz-2" class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">1. Як у Python найпростіше знайти середнє арифметичне всіх чисел непорожнього списку <code>a</code>?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_1" value="avg"> <code>a.average()</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_1" value="sum_len"> <code>sum(a) / len(a)</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_1" value="max_min"> <code>(max(a) + min(a)) / 2</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">2. Чому при пошуку максимуму вручну початкове значення задають <code>m = a[0]</code>, а НЕ <code>m = 0</code>?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_2" value="neg"> Бо якщо всі числа у списку від'ємні (наприклад, <code>[-10, -5, -2]</code>), то <code>m = 0</code> видасть неправильний максимум <code>0</code>, якого навіть немає в списку!</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_2" value="err"> Бо запис <code>m = 0</code> викличе синтаксичну помилку</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_2" value="same"> Різниці немає, <code>m = 0</code> працює завжди правильно</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">3. Що поверне метод <code>a.index(max(a))</code> для списку <code>a = [14, 50, 23, 50]</code>?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_3" value="50"> Саме число <code>50</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_3" value="1"> Індекс <code>1</code> (позицію ПЕРШОГО входження максимального числа 50)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="lq2_3" value="3"> Індекс <code>3</code> (позицію останнього числа 50)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkLQuiz2()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Відповісти</button>
+                <div id="feedback-l-quiz-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ЧАСТИНА 4: ПРАКТИЧНІ ЗАВДАННЯ ТА КОМПЛЕКСНИЙ АНАЛІЗ МАСИВІВ
+             ===================================================================== -->
+        <section id="part-4" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-emerald-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-emerald-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">4</span>
+                    <span>Практичні завдання та комплексний аналіз масивів</span>
+                </h2>
+                <span class="text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full">45 балів</span>
+            </div>
+
+            <!-- ЗАДАЧА 4.1 (5 балів) -->
+            <div id="task-l-prac-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 1 · Елементарний</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.1. Перший, останній та сума масиву</h3>
+                    </div>
+                    <span id="badge-l-prac-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    На вхід у одному рядку через пробіл подаються цілі числа (вони вже зчитані у список <code>a</code>). Виведи в окремих рядках три числа: <br>
+                    1) <strong>перший</strong> елемент списку;<br>
+                    2) <strong>останній</strong> елемент списку;<br>
+                    3) <strong>суму</strong> всіх елементів списку.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>10 25 5 40</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>10<br>40<br>80</div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="l-prac-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-prac-1-editor" class="code-input font-mono" spellcheck="false">a = list(map(int, input().split()))
+# Виведи перший елемент, останній елемент та суму списку a:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkLPrac1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий рядок:</span>
+                        <input id="l-prac-1-inp" type="text" value="10 25 5 40" class="w-36 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomListCode('l-prac-1-editor', 'l-prac-1-out', 'l-prac-1-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="l-prac-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-prac-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.2 (6 балів) -->
+            <div id="task-l-prac-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 2 · Базовий</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.2. Додавання елемента та сортування</h3>
+                    </div>
+                    <span id="badge-l-prac-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    У першому рядку подано список чисел <code>a</code>, а в другому — ще одне ціле число <code>k = int(input())</code>. <br>
+                    1) Додай число <code>k</code> у кінець списку <code>a</code> методом <code>.append(k)</code>.<br>
+                    2) Відсортуй список <code>a</code> за зростанням методом <code>.sort()</code>.<br>
+                    3) Виведи отриманий список командою <code>print(a)</code>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>30 10 50 20<br>25</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>[10, 20, 25, 30, 50]</div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="l-prac-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-prac-2-editor" class="code-input font-mono" spellcheck="false">a = list(map(int, input().split()))
+k = int(input())
+# Додай k у список, відсортуй його та виведи print(a):
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkLPrac2()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (рядки через <code>|</code>):</span>
+                        <input id="l-prac-2-inp" type="text" value="30 10 50 20 | 25" class="w-40 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomListCode('l-prac-2-editor', 'l-prac-2-out', 'l-prac-2-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="l-prac-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-prac-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.3 (7 балів) -->
+            <div id="task-l-prac-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 3 · Середній</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.3. Заміна від'ємних елементів нулями</h3>
+                    </div>
+                    <span id="badge-l-prac-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">7 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано список цілих чисел <code>a</code>. Пройдися по ньому циклом за індексами (<code>for i in range(len(a)):</code>) і заміни кожен <strong>від'ємний елемент</strong> (<code>a[i] &lt; 0</code>) на число <code>0</code>. Після завершення циклу виведи змінений список <code>print(a)</code>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>5 -3 12 -8 0 7</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>[5, 0, 12, 0, 0, 7]</div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 170px;">
+                    <pre id="l-prac-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-prac-3-editor" class="code-input font-mono" spellcheck="false">a = list(map(int, input().split()))
+# Заміни всі від'ємні елементи списку a на 0 і виведи print(a):
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkLPrac3()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий рядок:</span>
+                        <input id="l-prac-3-inp" type="text" value="5 -3 12 -8 0 7" class="w-40 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomListCode('l-prac-3-editor', 'l-prac-3-out', 'l-prac-3-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="l-prac-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-prac-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.4 (8 балів) -->
+            <div id="task-l-prac-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 4 · Аналіз масиву</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.4. Відбір парних чисел у новий список</h3>
+                    </div>
+                    <span id="badge-l-prac-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">8 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано список цілих чисел <code>a</code>. Створи новий порожній список <code>evens = []</code>. Перебери всі числа зі списку <code>a</code>, і якщо число <strong>парне</strong> (<code>x % 2 == 0</code>), додай його у список <code>evens</code> методом <code>.append(x)</code>. У кінці виведи <code>print(evens)</code>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>7 14 3 8 11 20</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>[14, 8, 20]</div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 185px;">
+                    <pre id="l-prac-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-prac-4-editor" class="code-input font-mono" spellcheck="false">a = list(map(int, input().split()))
+evens = []
+# Додай усі парні числа зі списку a у список evens та виведи print(evens):
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkLPrac4()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий рядок:</span>
+                        <input id="l-prac-4-inp" type="text" value="7 14 3 8 11 20" class="w-40 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomListCode('l-prac-4-editor', 'l-prac-4-out', 'l-prac-4-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="l-prac-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-prac-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.5 (9 балів) -->
+            <div id="task-l-prac-5" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 5 · Комплексний аналіз</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.5. Значення, більші за середнє арифметичне</h3>
+                    </div>
+                    <span id="badge-l-prac-5" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">9 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано список показників <code>a</code> (наприклад, денна температура або бали тестування). <br>
+                    1) Знайди <strong>середнє арифметичне</strong> всіх елементів масиву (<code>avg = sum(a) / len(a)</code>). <br>
+                    2) Порахуй і виведи <strong>кількість елементів</strong> списку, які строго більші за це середнє значення (<code>x &gt; avg</code>).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>10 20 30 40 50</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>2 <span class="text-gray-400 font-sans">(середнє = 30.0, більші за 30 — числа 40 та 50)</span></div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 195px;">
+                    <pre id="l-prac-5-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-prac-5-editor" class="code-input font-mono" spellcheck="false">a = list(map(int, input().split()))
+# Обчисли середнє арифметичне та виведи кількість елементів, більших за нього:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkLPrac5()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий рядок:</span>
+                        <input id="l-prac-5-inp" type="text" value="10 20 30 40 50" class="w-40 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomListCode('l-prac-5-editor', 'l-prac-5-out', 'l-prac-5-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="l-prac-5-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-prac-5" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ЗАДАЧА 4.6 (10 балів) -->
+            <div id="task-l-prac-6" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 6 · Профі — Комплексний аналіз масиву</span>
+                        <h3 class="font-bold text-lg text-gray-900">Задача 4.6. Розмах масиву та кількість зростань</h3>
+                    </div>
+                    <span id="badge-l-prac-6" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">10 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700 leading-relaxed">
+                    Дано масив цілих чисел <code>a</code> (містить щонайменше 2 елементи). Проведи двоступеневий аналіз масиву та виведи у двох окремих рядках:
+                </p>
+                <ol class="list-decimal pl-6 text-sm text-gray-700 space-y-1">
+                    <li><strong>Розмах масиву</strong> — різницю між максимальним та мінімальним елементами списку (<code>max(a) - min(a)</code>).</li>
+                    <li><strong>Кількість ділянок зростання</strong> — скільки елементів списку є строго більшими за свого попереднього сусіда зліва (тобто для скількох індексів <code>i</code> від <code>1</code> до <code>len(a) - 1</code> виконується умова <code>a[i] &gt; a[i - 1]</code>).</li>
+                </ol>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Приклад вводу (Input):</div>
+                        <div>4 9 7 12 15 3</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="font-sans font-bold text-gray-500 uppercase mb-1">Очікуваний вивід (Output):</div>
+                        <div>12 <span class="text-gray-400 font-sans">(розмах: 15 - 3 = 12)</span><br>3 <span class="text-gray-400 font-sans">(зростання: 9&gt;4, 12&gt;7, 15&gt;12)</span></div>
+                    </div>
+                </div>
+                <div class="editor-container" style="height: 215px;">
+                    <pre id="l-prac-6-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="l-prac-6-editor" class="code-input font-mono" spellcheck="false">a = list(map(int, input().split()))
+# 1. Виведи розмах масиву (max(a) - min(a))
+# 2. Порахуй і виведи кількість елементів, де a[i] > a[i - 1]:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkLPrac6()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тестовий рядок:</span>
+                        <input id="l-prac-6-inp" type="text" value="4 9 7 12 15 3" class="w-40 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomListCode('l-prac-6-editor', 'l-prac-6-out', 'l-prac-6-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="l-prac-6-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-l-prac-6" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- Фінальний блок -->
+        <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 text-center space-y-4">
+            <div id="completion-banner" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-xl p-5 mb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mb-1">🎉 Вітаємо! Ти повністю опанував тему «Списки у Python» на 100 балів!</h2>
+                <p class="text-sm sm:text-base text-emerald-700">Усі 16 завдань — від індексації та методів до комплексного аналізу масивів — успішно виконано!</p>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900">Навігація курсом</h3>
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <a href="for_loop.html" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    ← Цикл <code>for</code>
+                </a>
+                <a href="index.html" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-xl transition">
+                    На головну сторінку курсу
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let pyodideInstance = null;
+        let score = 0;
+        const totalSteps = 16;
+        const completedTasks = new Set();
+        const initialEditorValues = {};
+
+        const editorIds = [
+            ['l-bug-1-editor', 'l-bug-1-hl'],
+            ['l-bug-2-editor', 'l-bug-2-hl'],
+            ['l-bug-3-editor', 'l-bug-3-hl'],
+            ['l-bug-4-editor', 'l-bug-4-hl'],
+            ['l-prac-1-editor', 'l-prac-1-hl'],
+            ['l-prac-2-editor', 'l-prac-2-hl'],
+            ['l-prac-3-editor', 'l-prac-3-hl'],
+            ['l-prac-4-editor', 'l-prac-4-hl'],
+            ['l-prac-5-editor', 'l-prac-5-hl'],
+            ['l-prac-6-editor', 'l-prac-6-hl']
+        ];
+
+        function highlightCode(text) {
+            const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return escaped.replace(/(#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:while|for|in|range|break|continue|if|elif|else|and|or|not)\b|\b(?:True|False|None)\b|\b(?:print|input|int|float|str|len|sum|abs|min|max|list|map|append|insert|pop|remove|sort|reverse|count|index|split)\b|\b\d+\b)/g, (token) => {
+                if (token.startsWith('#')) return `<span class="hl-comment">${token}</span>`;
+                if (token.startsWith('"') || token.startsWith("'")) return `<span class="hl-string">${token}</span>`;
+                if (/^(True|False|None)$/.test(token)) return `<span class="hl-bool">${token}</span>`;
+                if (/^\d/.test(token)) return `<span class="hl-number">${token}</span>`;
+                if (/^(print|input|int|float|str|len|sum|abs|min|max|list|map|append|insert|pop|remove|sort|reverse|count|index|split)$/.test(token)) return `<span class="hl-function">${token}</span>`;
+                return `<span class="hl-keyword">${token}</span>`;
+            });
+        }
+
+        function setupEditor(inputId, hlId) {
+            const input = document.getElementById(inputId);
+            const hl = document.getElementById(hlId);
+            if (!input || !hl) return;
+            initialEditorValues[inputId] = input.value;
+
+            const sync = () => {
+                hl.innerHTML = highlightCode(input.value) + '\n';
+                hl.scrollTop = input.scrollTop;
+                hl.scrollLeft = input.scrollLeft;
+            };
+            input.addEventListener('input', sync);
+            input.addEventListener('scroll', sync);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = input.selectionStart;
+                    const end = input.selectionEnd;
+                    input.setRangeText('    ', start, end, 'end');
+                    sync();
+                }
+            });
+            sync();
+        }
+
+        editorIds.forEach(([inp, hl]) => setupEditor(inp, hl));
+
+        function resetEditor(inputId) {
+            const input = document.getElementById(inputId);
+            if (input && initialEditorValues[inputId] !== undefined) {
+                input.value = initialEditorValues[inputId];
+                input.dispatchEvent(new Event('input'));
+            }
+        }
+
+        // ================= SIMULATOR 1.1: Index & Slice Explorer =================
+        const sim1Data = [15, 42, -8, 90, 33, 71];
+        function renderSim1Cells(activeIndices = []) {
+            const container = document.getElementById('lsim1-cells');
+            const n = sim1Data.length;
+            container.innerHTML = sim1Data.map((val, idx) => {
+                const negIdx = idx - n;
+                const isActive = activeIndices.includes(idx);
+                return `
+                    <div onclick="testSliceExpr('a[${idx}] (або a[${negIdx}])', [${idx}], '${val} — елемент на прямому індексі ${idx} або від’ємному ${negIdx}')"
+                         class="cursor-pointer rounded-xl p-2.5 border-2 transition ${isActive ? 'bg-red-600 text-white border-red-700 cell-active' : 'bg-gray-50 hover:bg-red-50 border-gray-200 text-gray-900'}">
+                        <div class="text-[11px] ${isActive ? 'text-red-100' : 'text-blue-600'} font-bold">[${idx}]</div>
+                        <div class="text-lg font-extrabold my-1">${val}</div>
+                        <div class="text-[11px] ${isActive ? 'text-red-200' : 'text-purple-600'}">[${negIdx}]</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function testSliceExpr(expr, indices, explanation) {
+            renderSim1Cells(indices);
+            document.getElementById('lsim1-info').innerHTML = `✅ Вираз <code class="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-red-200">${expr}</code> повертає: <strong>${explanation}</strong>`;
+            completeTask('l-sim-1', 4);
+        }
+
+        // ================= SIMULATOR 3.1: Live List Methods Sandbox =================
+        let sim2Array = [10, 30, 5, 15];
+
+        function updateSim2View(logText) {
+            const view = document.getElementById('lsim2-array-view');
+            if (sim2Array.length === 0) {
+                view.innerHTML = `<span class="text-xs text-gray-400 italic">Список порожній: []</span>`;
+            } else {
+                view.innerHTML = sim2Array.map((val, idx) => `
+                    <div class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-1.5 text-center">
+                        <span class="block text-[10px] text-gray-400">[${idx}]</span>
+                        <span class="text-sm font-bold text-white">${val}</span>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('lsim2-log').innerHTML = logText;
+            document.getElementById('lsim2-len').textContent = sim2Array.length;
+            const s = sim2Array.reduce((acc, v) => acc + v, 0);
+            document.getElementById('lsim2-sum').textContent = s;
+            document.getElementById('lsim2-min').textContent = sim2Array.length ? Math.min(...sim2Array) : '—';
+            document.getElementById('lsim2-max').textContent = sim2Array.length ? Math.max(...sim2Array) : '—';
+        }
+
+        function runListMethod(action) {
+            const val = parseInt(document.getElementById('lsim2-val').value) || 0;
+            const idx = parseInt(document.getElementById('lsim2-idx').value) || 0;
+
+            if (action === 'reset') {
+                sim2Array = [10, 30, 5, 15];
+                updateSim2View('Список скинуто до початкового: <code>nums = [10, 30, 5, 15]</code>');
+                return;
+            }
+            if (action === 'append') {
+                if (sim2Array.length >= 12) return updateSim2View('⚠️ Досягнуто максимуму елементів для демонстрації (12).');
+                sim2Array.push(val);
+                updateSim2View(`Виконано <code>nums.append(${val})</code> ➔ число ${val} додано в кінець списку.`);
+            } else if (action === 'insert') {
+                if (sim2Array.length >= 12) return updateSim2View('⚠️ Досягнуто максимуму елементів для демонстрації (12).');
+                const safeIdx = Math.max(0, Math.min(idx, sim2Array.length));
+                sim2Array.splice(safeIdx, 0, val);
+                updateSim2View(`Виконано <code>nums.insert(${safeIdx}, ${val})</code> ➔ число ${val} вставлено на позицію [${safeIdx}].`);
+            } else if (action === 'pop_last') {
+                if (sim2Array.length === 0) return updateSim2View('❌ <code>IndexError: pop from empty list</code> (Список вже порожній!)');
+                const removed = sim2Array.pop();
+                updateSim2View(`Виконано <code>nums.pop()</code> ➔ видалено останній елемент (${removed}).`);
+            } else if (action === 'pop_idx') {
+                if (idx < 0 || idx >= sim2Array.length) {
+                    return updateSim2View(`❌ <code>IndexError: pop index out of range</code> (Індексу ${idx} не існує в списку!)`);
+                }
+                const removed = sim2Array.splice(idx, 1)[0];
+                updateSim2View(`Виконано <code>nums.pop(${idx})</code> ➔ видалено елемент з індексом [${idx}] (число ${removed}).`);
+            } else if (action === 'remove') {
+                const pos = sim2Array.indexOf(val);
+                if (pos === -1) {
+                    return updateSim2View(`❌ <code>ValueError: list.remove(x): ${val} not in list</code> (Числа ${val} немає в списку!)`);
+                }
+                sim2Array.splice(pos, 1);
+                updateSim2View(`Виконано <code>nums.remove(${val})</code> ➔ видалено перше входження числа ${val} (було на індексі [${pos}]).`);
+            } else if (action === 'sort') {
+                sim2Array.sort((a, b) => a - b);
+                updateSim2View('Виконано <code>nums.sort()</code> ➔ список відсортовано за зростанням.');
+            } else if (action === 'reverse') {
+                sim2Array.reverse();
+                updateSim2View('Виконано <code>nums.reverse()</code> ➔ порядок елементів змінено на протилежний.');
+            }
+            completeTask('l-sim-2', 4);
+        }
+
+        // ================= PYODIDE SETUP =================
+        async function initPyodideEnv() {
+            try {
+                pyodideInstance = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/' });
+                const wrapperCode = `
+import builtins
+import json
+import sys
+
+def run_test_case(code, inputs_json):
+    inputs = json.loads(inputs_json)
+    outputs = []
+    input_idx = 0
+    line_steps = 0
+
+    def mock_input(prompt=""):
+        nonlocal input_idx
+        if input_idx >= len(inputs):
+            raise EOFError("Програма викликала input() більше разів, ніж передано рядків вводу.")
+        val = inputs[input_idx]
+        input_idx += 1
+        return str(val)
+
+    def mock_print(*args, sep=" ", end="\\n", **kwargs):
+        if len(outputs) >= 150:
+            raise RuntimeError("Програма вивела занадто багато рядків (понад 150).")
+        outputs.append(sep.join(map(str, args)))
+
+    def trace_lines(frame, event, arg):
+        nonlocal line_steps
+        if event == "line":
+            line_steps += 1
+            if line_steps > 6000:
+                raise RuntimeError("Перевищено ліміт кроків виконання (6000)!")
+        return trace_lines
+
+    orig_in, orig_out = builtins.input, builtins.print
+    error_str = ""
+    try:
+        builtins.input, builtins.print = mock_input, mock_print
+        sys.settrace(trace_lines)
+        exec(code, {})
+    except SyntaxError as e:
+        error_str = f"SyntaxError: ряд. {e.lineno}: {e.msg}"
+    except IndentationError as e:
+        error_str = f"IndentationError: ряд. {e.lineno}: {e.msg}"
+    except Exception as e:
+        error_str = f"{type(e).__name__}: {e}"
+    finally:
+        sys.settrace(None)
+        builtins.input, builtins.print = orig_in, orig_out
+
+    return json.dumps({"output": "\\n".join(outputs), "error": error_str})
+`;
+                await pyodideInstance.runPythonAsync(wrapperCode);
+                document.getElementById('loading-overlay').style.display = 'none';
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading-overlay').innerHTML = `
+                    <div class="max-w-md p-6 bg-red-50 border border-red-200 rounded-xl text-red-800">
+                        <h3 class="font-bold text-lg mb-2">Не вдалося завантажити Python</h3>
+                        <p class="text-sm">Перевір підключення до інтернету та онови сторінку.</p>
+                    </div>`;
+            }
+        }
+
+        window.addEventListener('load', () => {
+            renderSim1Cells();
+            updateSim2View('Натисни будь-який метод зліва, щоб змінити список...');
+            initPyodideEnv();
+        });
+
+        async function executePython(code, inputs = []) {
+            if (!pyodideInstance) return { error: 'Python ще завантажується...' };
+            pyodideInstance.globals.set('user_code_str', code);
+            pyodideInstance.globals.set('user_inputs_json', JSON.stringify(inputs));
+            try {
+                const raw = await pyodideInstance.runPythonAsync('run_test_case(user_code_str, user_inputs_json)');
+                return JSON.parse(raw);
+            } catch (e) {
+                return { error: e.message };
+            }
+        }
+
+        function translateError(err) {
+            if (!err) return '';
+            if (err.includes('IndexError')) {
+                return `❌ Вихід за межі списку (${err})! Пам'ятай: індекси списку починаються з 0 і закінчуються на len(a) - 1.`;
+            }
+            if (err.includes('ValueError')) {
+                return `❌ Помилка значення (${err}). Наприклад, метод .remove(x) викликано для елемента, якого немає у списку.`;
+            }
+            if (err.includes('IndentationError')) {
+                return `❌ Помилка відступів (${err})! Перевір 4 пробіли всередині циклу чи умови.`;
+            }
+            if (err.includes('SyntaxError')) {
+                return `❌ Синтаксична помилка (${err}). Перевір квадратні/круглі дужки та двокрапки.`;
+            }
+            return `❌ Помилка виконання: ${err}`;
+        }
+
+        async function runCustomCode(editorId, outputId) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            const res = await executePython(code, []);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Нічого не виведено)';
+            }
+        }
+
+        async function runCustomListCode(editorId, outputId, inputFieldId) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            const raw = document.getElementById(inputFieldId).value.trim();
+            const lines = raw.includes('|') ? raw.split('|').map(s => s.trim()) : [raw];
+            const res = await executePython(code, lines);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Нічого не виведено)';
+            }
+        }
+
+        function showFeedback(id, isSuccess, htmlMsg) {
+            const el = document.getElementById(id);
+            el.innerHTML = htmlMsg;
+            el.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'border-red-300', 'bg-emerald-100', 'text-emerald-900', 'border-emerald-300', 'border');
+            el.classList.add('border');
+            if (isSuccess) {
+                el.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
+            } else {
+                el.classList.add('bg-red-100', 'text-red-800', 'border-red-300');
+            }
+        }
+
+        function completeTask(taskId, points) {
+            if (completedTasks.has(taskId)) return;
+            completedTasks.add(taskId);
+            score += points;
+
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('steps-counter').textContent = `${completedTasks.size}/${totalSteps}`;
+            const pct = Math.round((completedTasks.size / totalSteps) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            const scoreEl = document.getElementById('score-counter');
+            scoreEl.classList.add('success-anim');
+            setTimeout(() => scoreEl.classList.remove('success-anim'), 600);
+
+            const card = document.getElementById(`task-${taskId}`);
+            if (card) card.classList.add('task-done');
+
+            const badge = document.getElementById(`badge-${taskId}`);
+            if (badge) {
+                badge.textContent = `✅ Виконано (+${points} б.)`;
+                badge.className = 'text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm';
+            }
+
+            if (completedTasks.size === totalSteps) {
+                document.getElementById('completion-banner').classList.remove('hidden');
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 1 =================
+        function checkLTrace1() {
+            const a = document.querySelector('input[name="lt1_a"]:checked')?.value;
+            const b = document.querySelector('input[name="lt1_b"]:checked')?.value;
+            const c = document.querySelector('input[name="lt1_c"]:checked')?.value;
+
+            if (!a || !b || !c) {
+                return showFeedback('feedback-l-trace-1', false, '⚠️ Обери відповідь для кожного з трьох кодів (А, Б та В).');
+            }
+            const errs = [];
+            if (a !== '30') errs.push('• <strong>Код А:</strong> індекс <code>[1]</code> — це ДРУГИЙ елемент списку (<code>10</code>), а <code>[-1]</code> — останній (<code>20</code>). Їх сума: <code>10 + 20 = 30</code>.');
+            if (b !== '9_7_2') errs.push('• <strong>Код Б:</strong> <code>arr[1] + arr[2]</code> дорівнює <code>7 + 2 = 9</code>. Це значення записується в <code>arr[0]</code> (замість четвірки), тому отримуємо <code>[9, 7, 2]</code>.');
+            if (c !== '20_30_40') errs.push('• <strong>Код В:</strong> зріз <code>items[1:4]</code> бере елементи з індексами <code>1, 2, 3</code> (індекс 4 не входить!), тобто <code>[20, 30, 40]</code>.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-l-trace-1', false, '<strong>Зверни увагу на розбір:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-l-trace-1', true, '✅ Відмінно! Індекси, заміну елементів та зрізи розібрано безпомилково.');
+                completeTask('l-trace-1', 8);
+            }
+        }
+
+        function checkLQuiz1() {
+            const q1 = document.querySelector('input[name="lq1_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="lq1_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="lq1_3"]:checked')?.value;
+            const q4 = document.querySelector('input[name="lq1_4"]:checked')?.value;
+
+            if (!q1 || !q2 || !q3 || !q4) {
+                return showFeedback('feedback-l-quiz-1', false, '⚠️ Дай відповідь на всі 4 запитання тесту.');
+            }
+            const errs = [];
+            if (q1 !== 'err') errs.push('• <strong>Питання 1:</strong> оскільки нумерація починається з 0, елемента з індексом <code>len(a)</code> не існує — виникне <code>IndexError</code>.');
+            if (q2 !== 'minus1') errs.push('• <strong>Питання 2:</strong> останній елемент списку — це <code>a[-1]</code> або <code>a[len(a) - 1]</code>.');
+            if (q3 !== 'rev') errs.push('• <strong>Питання 3:</strong> зріз із кроком -1 (<code>a[::-1]</code>) розвертає список у зворотному порядку.');
+            if (q4 !== '3') errs.push('• <strong>Питання 4:</strong> вкладений список <code>[20, 30]</code> рахується як один цілісний елемент списку <code>data</code>, тому <code>len(data) == 3</code>.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-l-quiz-1', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-l-quiz-1', true, '✅ Блискуче! Усі 4 підступні запитання пройдено.');
+                completeTask('l-quiz-1', 8);
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 2 (БАГИ) =================
+        async function checkLBug1() {
+            const code = document.getElementById('l-bug-1-editor').value;
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-l-bug-1', false, translateError(res.error));
+            if (res.output.trim() !== '100\n500') {
+                return showFeedback('feedback-l-bug-1', false, `❌ Програма має вивести перший елемент (100) та останній (500):\n100\n500\nЗараз виведено:\n${res.output || '(порожньо)'}\nВикористай індекси nums[0] та nums[4] (або nums[-1]).`);
+            }
+            showFeedback('feedback-l-bug-1', true, '✅ Баг №1 виправлено! Перший елемент — nums[0], останній — nums[4] або nums[-1].');
+            completeTask('l-bug-1', 5);
+        }
+
+        async function checkLBug2() {
+            const code = document.getElementById('l-bug-2-editor').value;
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-l-bug-2', false, translateError(res.error));
+            if (res.output.trim() !== '[10, 20, 30, 40]') {
+                return showFeedback('feedback-l-bug-2', false, `❌ Очікується вивід:\n[10, 20, 30, 40]\nЗараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-l-bug-2', true, '✅ Баг №2 виправлено! Метод a.append(40) викликається сам по собі без присвоєння.');
+            completeTask('l-bug-2', 5);
+        }
+
+        async function checkLBug3() {
+            const code = document.getElementById('l-bug-3-editor').value;
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-l-bug-3', false, translateError(res.error));
+            if (res.output.trim() !== '[8, 10, 11]') {
+                return showFeedback('feedback-l-bug-3', false, `❌ Очікується список без першого елемента:\n[8, 10, 11]\nЗараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-l-bug-3', true, '✅ Баг №3 виправлено! Метод scores.pop(0) видаляє елемент за індексом 0.');
+            completeTask('l-bug-3', 5);
+        }
+
+        async function checkLBug4() {
+            const code = document.getElementById('l-bug-4-editor').value;
+            if (!/\bfor\b/.test(code)) return showFeedback('feedback-l-bug-4', false, '❌ Використай цикл for для зміни елементів списку!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-l-bug-4', false, translateError(res.error));
+            if (res.output.trim() !== '[20, 50, 80]') {
+                return showFeedback('feedback-l-bug-4', false, `❌ Очікується змінений список:\n[20, 50, 80]\nЗараз виведено:\n${res.output || '(порожньо)'}\nПідказка: використай for i in range(len(a)): та a[i] = a[i] * 10.`);
+            }
+            showFeedback('feedback-l-bug-4', true, '✅ Баг №4 виправлено! Перебір за індексами range(len(a)) дозволяє змінювати самі комірки списку a[i].');
+            completeTask('l-bug-4', 5);
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 3 =================
+        function checkLTrace2() {
+            const a = document.querySelector('input[name="lt2_a"]:checked')?.value;
+            const b = document.querySelector('input[name="lt2_b"]:checked')?.value;
+            const c = document.querySelector('input[name="lt2_c"]:checked')?.value;
+
+            if (!a || !b || !c) {
+                return showFeedback('feedback-l-trace-2', false, '⚠️ Обери відповідь для всіх трьох завдань.');
+            }
+            const errs = [];
+            if (a !== '10_30_40') errs.push('• <strong>Завдання 1:</strong> після <code>append(40)</code> маємо <code>[10, 20, 30, 40]</code>, а <code>pop(1)</code> видаляє елемент із індексом 1 (число 20), залишаючи <code>[10, 30, 40]</code>.');
+            if (b !== '3') errs.push('• <strong>Завдання 2:</strong> умову <code>x &gt; 6</code> задовольняють три числа: <code>12, 7, 15</code>, тому лічильник <code>k</code> дорівнює <code>3</code>.');
+            if (c !== '8_9') errs.push('• <strong>Завдання 3:</strong> порівнюємо сусідні пари: <code>8 &gt; 5</code> (так, додаємо 8), <code>6 &gt; 8</code> (ні), <code>9 &gt; 6</code> (так, додаємо 9). Отримуємо <code>[8, 9]</code>.');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-l-trace-2', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-l-trace-2', true, '✅ Чудово! Ти чудово розумієш методи списків та порівняння сусідніх елементів.');
+                completeTask('l-trace-2', 6);
+            }
+        }
+
+        function checkLQuiz2() {
+            const q1 = document.querySelector('input[name="lq2_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="lq2_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="lq2_3"]:checked')?.value;
+
+            if (!q1 || !q2 || !q3) {
+                return showFeedback('feedback-l-quiz-2', false, '⚠️ Дай відповідь на всі 3 питання бліц-тесту.');
+            }
+            const errs = [];
+            if (q1 !== 'sum_len') errs.push('• <strong>Питання 1:</strong> середнє арифметичне — це сума всіх елементів, поділена на їхню кількість: <code>sum(a) / len(a)</code>.');
+            if (q2 !== 'neg') errs.push('• <strong>Питання 2:</strong> якщо всі числа у списку від’ємні, то <code>m = 0</code> залишиться більшим за будь-який елемент списку і дасть хибну відповідь.');
+            if (q3 !== '1') errs.push('• <strong>Питання 3:</strong> метод <code>.index()</code> завжди повертає індекс першого знайденого входження (число 50 вперше стоїть на індексі 1).');
+
+            if (errs.length > 0) {
+                showFeedback('feedback-l-quiz-2', false, '<strong>Перевір пояснення:</strong><br>' + errs.join('<br>'));
+            } else {
+                showFeedback('feedback-l-quiz-2', true, '✅ Правильно! Усі 3 відповіді зараховано.');
+                completeTask('l-quiz-2', 5);
+            }
+        }
+
+        // ================= ПЕРЕВІРКА ЧАСТИНИ 4 (6 ПРАКТИЧНИХ ЗАДАЧ) =================
+        async function runAutotests(editorId, feedbackId, taskId, points, tests) {
+            const code = document.getElementById(editorId).value;
+            if (!code.trim()) {
+                return showFeedback(feedbackId, false, '⚠️ Спочатку напиши код у редакторі.');
+            }
+            for (const [inputs, expected] of tests) {
+                const res = await executePython(code, inputs);
+                if (res.error) {
+                    return showFeedback(feedbackId, false, translateError(res.error));
+                }
+                const actual = res.output.trim();
+                if (actual !== expected) {
+                    return showFeedback(
+                        feedbackId,
+                        false,
+                        `❌ <strong>Тест не пройдено!</strong><br>Вхідні дані: <code>${inputs.join(' | ')}</code><br>Очікуваний вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${expected}</pre>Твій вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${actual || '(нічого не виведено)'}</pre>`
+                    );
+                }
+            }
+            showFeedback(feedbackId, true, `✅ Відмінно! Усі автоматичні тести (${tests.length} із ${tests.length}) успішно пройдено!`);
+            completeTask(taskId, points);
+        }
+
+        function checkLPrac1() {
+            runAutotests('l-prac-1-editor', 'feedback-l-prac-1', 'l-prac-1', 5, [
+                [['10 25 5 40'], '10\n40\n80'],
+                [['7 3 10'], '7\n10\n20'],
+                [['-5 15'], '-5\n15\n10']
+            ]);
+        }
+
+        function checkLPrac2() {
+            runAutotests('l-prac-2-editor', 'feedback-l-prac-2', 'l-prac-2', 6, [
+                [['30 10 50 20', '25'], '[10, 20, 25, 30, 50]'],
+                [['5 1 9', '0'], '[0, 1, 5, 9]'],
+                [['10 20', '30'], '[10, 20, 30]']
+            ]);
+        }
+
+        function checkLPrac3() {
+            runAutotests('l-prac-3-editor', 'feedback-l-prac-3', 'l-prac-3', 7, [
+                [['5 -3 12 -8 0 7'], '[5, 0, 12, 0, 0, 7]'],
+                [['-1 -5 -10'], '[0, 0, 0]'],
+                [['4 8 15'], '[4, 8, 15]']
+            ]);
+        }
+
+        function checkLPrac4() {
+            runAutotests('l-prac-4-editor', 'feedback-l-prac-4', 'l-prac-4', 8, [
+                [['7 14 3 8 11 20'], '[14, 8, 20]'],
+                [['1 3 5 7'], '[]'],
+                [['2 4 6 -8'], '[2, 4, 6, -8]']
+            ]);
+        }
+
+        function checkLPrac5() {
+            runAutotests('l-prac-5-editor', 'feedback-l-prac-5', 'l-prac-5', 9, [
+                [['10 20 30 40 50'], '2'],
+                [['5 5 5 5'], '0'],
+                [['1 2 3 100'], '1'],
+                [['10 20 25 30'], '2']
+            ]);
+        }
+
+        function checkLPrac6() {
+            runAutotests('l-prac-6-editor', 'feedback-l-prac-6', 'l-prac-6', 10, [
+                [['4 9 7 12 15 3'], '12\n3'],
+                [['10 8 6 4'], '6\n0'],
+                [['1 2 3 4 5'], '4\n4'],
+                [['-5 10 0 15'], '20\n2']
+            ]);
+        }
+    </script>
+</body>
+</html>
