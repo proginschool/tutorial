@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний урок: Функції та рекурсія у Python</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .section-block, .task-block {
+            transition: all 0.3s ease;
+        }
+        .task-done {
+            border-color: #10b981 !important;
+            background-color: #f0fdf4 !important;
+        }
+        .editor-container {
+            position: relative;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            border: 2px solid #374151;
+        }
+        .editor-container:focus-within {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+        .code-highlight, .code-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0.875rem 1rem;
+            margin: 0;
+            border: none;
+            font-size: 0.875rem;
+            line-height: 1.55;
+            white-space: pre;
+            overflow: auto;
+            tab-size: 4;
+        }
+        .code-input {
+            color: transparent;
+            background: transparent;
+            caret-color: #ffffff;
+            z-index: 10;
+            resize: none;
+            outline: none;
+        }
+        .code-highlight {
+            color: #d4d4d4;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hl-keyword { color: #c586c0; font-weight: 700; }
+        .hl-function { color: #dcdcaa; }
+        .hl-string { color: #ce9178; }
+        .hl-number { color: #b5cea8; }
+        .hl-comment { color: #6a9955; font-style: italic; }
+        .hl-bool { color: #569cd6; font-weight: 700; }
+
+        .success-anim {
+            animation: bounce-success 0.5s ease;
+            color: #059669;
+            font-weight: 800;
+        }
+        @keyframes bounce-success {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #10b981;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .sim-line-active {
+            background-color: rgba(16, 185, 129, 0.25);
+            border-left: 3px solid #34d399;
+            padding-left: 0.5rem;
+            border-radius: 0.25rem;
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-md w-full px-4 py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <a href="index.html" class="font-semibold text-sm sm:text-base text-emerald-700 hover:text-emerald-900 flex items-center gap-1">
+                    <span>←</span> <span>Головне меню</span>
+                </a>
+                <span class="text-gray-300">|</span>
+                <a href="lists.html" class="text-xs sm:text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition">
+                    ← Списки
+                </a>
+                <a href="dictionaries.html" class="text-xs sm:text-sm font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-2.5 py-1 rounded-lg transition">
+                    Словники →
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 max-w-xs sm:max-w-sm">
+                <span class="font-bold text-xs sm:text-sm text-gray-600 hidden md:inline">Прогрес:</span>
+                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="progress-bar" class="bg-gradient-to-r from-emerald-500 to-green-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="steps-counter" class="text-xs font-bold text-gray-500 whitespace-nowrap">0/24</span>
+            </div>
+
+            <div class="font-bold text-sm sm:text-base text-emerald-800 bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg whitespace-nowrap shadow-inner">
+                Бали: <span id="score-counter">0</span>/100
+            </div>
+        </div>
+    </header>
+
+    <!-- Pyodide Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/95 z-[60] flex flex-col items-center justify-center px-5 text-center">
+        <div class="loader mb-4"></div>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Завантаження інтерактивного середовища Python...</h2>
+        <p class="text-sm text-gray-500 mt-2 max-w-md">Готуємо інтерпретатор Pyodide прямо у браузері. Зазвичай це займає 2–5 секунд.</p>
+    </div>
+
+    <main class="max-w-5xl mx-auto mt-8 px-4 space-y-10">
+
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Функції та основи рекурсії у Python ⚙️</h1>
+            <p class="text-lg text-gray-600">Покроковий курс (10 клас): від першої функції та <code>return</code> до параметрів, області видимості, декомпозиції та рекурсії</p>
+        </div>
+
+        <!-- =====================================================================
+             РОЗДІЛ 1: ЩО ТАКЕ ФУНКЦІЯ, RETURN ПРОТИ PRINT() ТА ПЕРШІ ПРОГРАМИ
+             ===================================================================== -->
+        <section id="part-1" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-emerald-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-emerald-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">1</span>
+                    <span>Що таке функція, <code>return</code> проти <code>print()</code> та перші задачі</span>
+                </h2>
+                <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-emerald-50 p-5 rounded-xl border border-emerald-200">
+                        <h3 class="font-bold text-emerald-950 text-lg mb-2">🧠 Що таке функція простими словами?</h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            <strong>Функція</strong> — це окремий іменований блок коду, який виконує одне конкретне завдання. Її можна уявити як <strong>міні-завод</strong>: ми передаємо на вхід дані (<strong>аргументи</strong>), всередині відбувається обчислення, а результат виходить назовні через команду <code>return</code>.
+                        </p>
+                        <ul class="list-disc pl-5 text-xs sm:text-sm text-gray-700 space-y-1">
+                            <li><strong>Опис:</strong> починається з <code>def</code> (<em>define</em> — визначити), далі назва, круглі дужки <code>()</code> з параметрами та двокрапка <code>:</code>.</li>
+                            <li><strong>Тіло функції:</strong> усі команди всередині пишуться з відступом у <strong>4 пробіли</strong>.</li>
+                            <li><strong>Виклик:</strong> сама по собі функція не запускається, доки ми не викличемо її за іменем, наприклад <code>add(4, 6)</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2 flex justify-between">
+                        <span>Анатомія простої функції</span>
+                        <span class="text-emerald-400">Python 3</span>
+                    </div>
+                    <div class="leading-relaxed">
+                        <div><span class="hl-keyword">def</span> <span class="hl-function">add</span>(<span class="text-blue-300">a</span>, <span class="text-blue-300">b</span>)<span class="text-red-400 font-bold">:</span> <span class="hl-comment"># Обов'язкові параметри</span></div>
+                        <div class="bg-white/5 border-l-2 border-emerald-400 pl-3 py-1 my-1">
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-300">s</span> = <span class="text-blue-300">a</span> + <span class="text-blue-300">b</span></div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> <span class="text-blue-300">s</span> <span class="hl-comment"># Повертає число назад</span></div>
+                        </div>
+                        <div class="mt-2"><span class="text-blue-300">x</span> = <span class="hl-function">add</span>(<span class="hl-number">4</span>, <span class="hl-number">6</span>) <span class="hl-comment"># Виклик: x стане 10</span></div>
+                        <div><span class="hl-function">print</span>(<span class="text-blue-300">x</span> + <span class="hl-number">5</span>) <span class="hl-comment"># Виведе: 15</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.1: Демонстрація print() проти return (3 бали) -->
+            <div id="task-fn-demo-1" class="task-block bg-amber-50/70 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">⚖️ Демонстрація 1.1. У чому різниця між <code>print()</code> і <code>return</code>?</h3>
+                    <span id="badge-fn-demo-1" class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">3 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Початківці часто плутають <code>print()</code> і <code>return</code>. Натисни обидві кнопки нижче, щоб порівняти, що відбувається, коли ми намагаємося додати <code>5</code> до результату функції!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-rose-200 space-y-3">
+                        <div class="text-xs font-extrabold uppercase text-rose-700">❌ Варіант А: Через print() (без return)</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>def bad_sum(a, b):
+    print(a + b)
+
+y = bad_sum(4, 6) + 5
+print(y)</code></pre>
+                        <button onclick="runPrintVsReturn('print')" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-3 rounded-lg text-xs sm:text-sm transition">▶ Запустити варіант із print()</button>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-emerald-200 space-y-3">
+                        <div class="text-xs font-extrabold uppercase text-emerald-700">✅ Варіант Б: Через return</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>def good_sum(a, b):
+    return a + b
+
+y = good_sum(4, 6) + 5
+print(y)</code></pre>
+                        <button onclick="runPrintVsReturn('return')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-lg text-xs sm:text-sm transition">▶ Запустити варіант із return</button>
+                    </div>
+                </div>
+
+                <div id="pvr-output" class="bg-gray-900 text-gray-200 font-mono text-xs sm:text-sm p-3.5 rounded-lg">
+                    Натисни на будь-яку кнопку вище, щоб побачити різницю в роботі програми...
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.2: Тренажер читання простих функцій (4 бали) -->
+            <div id="task-fn-trace-1" class="task-block bg-blue-50/50 p-5 rounded-xl border-2 border-blue-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-blue-950">🕵️ Вправа 1.2. Тренажер: прочитай просту функцію</h3>
+                    <span id="badge-fn-trace-1" class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-blue-700 uppercase mb-2">Код А: Один параметр</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def f(x):
+    return x * 2 + 1
+
+print(f(3) + f(1))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведе код?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_a" value="9"> <code>9</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_a" value="10"> <code>10</code> (бо 7 + 3 = 10)</label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_a" value="4"> <code>4</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-purple-700 uppercase mb-2">Код Б: Функція без return</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def show(a):
+    print(a)
+
+res = show(5)
+print(res)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що запишеться в змінну <code>res</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_b" value="5"> Число <code>5</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_b" value="none"> Порожнеча <code>None</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_b" value="0"> Число <code>0</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-emerald-700 uppercase mb-2">Код В: Два параметри</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def diff(a, b):
+    return a - b
+
+print(diff(10, 3))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Який результат повернеться?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_c" value="7"> <code>7</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_c" value="-7"> <code>-7</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="ft1_c" value="13"> <code>13</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFnTrace1()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-fn-trace-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 1.3: Баг №1 — print замість return (4 бали) -->
+            <div id="task-fn-bug-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 1.3. Виправ помилку: <code>print()</code> замість <code>return</code></h3>
+                    <span id="badge-fn-bug-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Програма має обчислити <code>add(4, 6) + 5</code> і вивести <code>15</code>, але зараз вона падає з помилкою <code>TypeError</code>, бо всередині функції написано <code>print</code> замість <code>return</code>. Виправ це!
+                </p>
+                <div class="editor-container" style="height: 125px;">
+                    <pre id="fn-bug-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-bug-1-editor" class="code-input font-mono" spellcheck="false">def add(a, b):
+    print(a + b)
+
+s = add(4, 6) + 5
+print(s)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-bug-1-editor', 'fn-bug-1-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnBug1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('fn-bug-1-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-bug-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-bug-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 1.4 та 1.5: Перші власні функції -->
+            <div id="task-fn-prac-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 1 · Перша функція</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 1.4. Напиши функцію <code>square(x)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Створи просту функцію <code>square(x)</code>, яка приймає одне число <code>x</code> і <strong>повертає</strong> (<code>return</code>) його квадрат <code>x * x</code>.
+                </p>
+                <div class="editor-container" style="height: 150px;">
+                    <pre id="fn-prac-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-1-editor" class="code-input font-mono" spellcheck="false">def square(x):
+    # Поверни квадрат числа x:
+    
+
+print(square(5))  # Має вивести 25
+print(square(10)) # Має вивести 100</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-1-editor', 'fn-prac-1-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функцію</button>
+                    <button onclick="resetEditor('fn-prac-1-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <div id="task-fn-prac-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 2 · Два параметри</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 1.5. Периметр прямокутника <code>perimeter(a, b)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Напиши функцію <code>perimeter(a, b)</code>, яка приймає довжини сторін <code>a</code> і <code>b</code> та повертає периметр прямокутника: <code>2 * (a + b)</code>.
+                </p>
+                <div class="editor-container" style="height: 150px;">
+                    <pre id="fn-prac-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-2-editor" class="code-input font-mono" spellcheck="false">def perimeter(a, b):
+    # Поверни периметр прямокутника:
+    
+
+print(perimeter(3, 5))  # Має вивести 16
+print(perimeter(10, 4)) # Має вивести 28</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-2-editor', 'fn-prac-2-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac2()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функцію</button>
+                    <button onclick="resetEditor('fn-prac-2-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 2: ВИДИ ПАРАМЕТРІВ ТА РОЗГАЛУЖЕННЯ (IF) У ФУНКЦІЯХ
+             ===================================================================== -->
+        <section id="part-2" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-teal-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-teal-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">2</span>
+                    <span>Види параметрів, розгалуження <code>if</code> та практика у функціях</span>
+                </h2>
+                <span class="text-xs font-bold text-teal-800 bg-teal-100 px-3 py-1 rounded-full">25 балів</span>
+            </div>
+
+            <!-- Теорія: 3 види параметрів + if всередині -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-xl border-2 border-emerald-100 shadow-sm space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-emerald-800 bg-emerald-50 inline-block px-2 py-0.5 rounded">1. Обов'язкові параметри</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>def area(a, b):
+    return a * b
+
+print(area(3, 5)) # 15</code></pre>
+                    <p class="text-xs text-gray-600">Треба передати аргумент для кожного параметра. Якщо забути <code>b</code> і викликати <code>area(3)</code>, виникне помилка <code>TypeError</code>.</p>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border-2 border-blue-100 shadow-sm space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-blue-800 bg-blue-50 inline-block px-2 py-0.5 rounded">2. Необов'язкові (за замовчуванням)</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>def power(a, b=2):
+    return a ** b
+
+print(power(5))    # 25 (b=2)
+print(power(5, 3)) # 125 (b=3)</code></pre>
+                    <p class="text-xs text-gray-600">Після <code>=</code> задаємо запасне значення. <strong>Правило:</strong> необов'язкові параметри завжди пишуться <strong>ПІСЛЯ</strong> обов'язкових!</p>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border-2 border-purple-100 shadow-sm space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-purple-800 bg-purple-50 inline-block px-2 py-0.5 rounded">3. Довільна кількість (*nums)</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>def summa(*nums):
+    return sum(nums)
+
+print(summa(2, 5))       # 7
+print(summa(1, 2, 3, 4)) # 10</code></pre>
+                    <p class="text-xs text-gray-600">Зірочка <code>*</code> збирає скільки завгодно чисел (0, 2, 5...) у набір <code>nums</code>, який можна перебирати циклом <code>for x in nums:</code>.</p>
+                </div>
+            </div>
+
+            <div class="bg-teal-50 p-4 rounded-xl border border-teal-200 flex flex-col md:flex-row gap-4 items-center">
+                <div class="flex-1 text-sm text-gray-700">
+                    <strong class="text-teal-950">💡 Умови <code>if</code> та цикли <code>for</code> усередині функцій:</strong><br>
+                    Усередині функції можна писати будь-які звичні команди — наприклад, <code>if ... else</code> або цикл <code>for</code>. Якщо <code>return</code> спрацьовує всередині <code>if</code>, функція одразу повертає результат і завершує роботу!
+                </div>
+                <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg w-full md:w-auto shrink-0"><code>def max2(a, b):
+    if a &gt; b:
+        return a
+    return b</code></pre>
+            </div>
+
+            <!-- ВПРАВА 2.1: Симулятор параметрів (4 бали) -->
+            <div id="task-fn-sim-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔬 Вправа 2.1. Інтерактивна лабораторія параметрів</h3>
+                    <span id="badge-fn-sim-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Поекспериментуй з усіма трьома видами параметрів та натискай <strong>«▶ Викликати функцію»</strong>!
+                </p>
+
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setParamSimMode('req')" id="psim-btn-req" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-teal-600 text-white transition">1. Обов'язкові: add(a, b)</button>
+                    <button onclick="setParamSimMode('def')" id="psim-btn-def" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition">2. Необов'язкові: power(a, b=2)</button>
+                    <button onclick="setParamSimMode('var')" id="psim-btn-var" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition">3. Довільна кількість: summa(*nums)</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <div class="md:col-span-6 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-xs sm:text-sm flex flex-col justify-between space-y-3">
+                        <pre id="psim-code" class="leading-relaxed"></pre>
+                        <div id="psim-controls" class="bg-black/40 p-3 rounded-lg border border-gray-700 font-sans text-xs space-y-2"></div>
+                        <button onclick="runParamSim()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-sans font-bold py-2 px-4 rounded-lg text-sm transition shadow">▶ Викликати функцію</button>
+                    </div>
+                    <div class="md:col-span-6 bg-white p-4 rounded-xl border border-gray-200 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="text-xs font-bold text-gray-500 uppercase mb-2">Значення параметрів під час виклику:</div>
+                            <div id="psim-boxes" class="flex flex-wrap gap-2"></div>
+                        </div>
+                        <div id="psim-result" class="bg-teal-50 border border-teal-200 text-teal-950 rounded-lg p-3 text-xs sm:text-sm font-medium">
+                            Натисни «▶ Викликати функцію» зліва, щоб побачити результат і отримати 4 бали.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 2.2: Тест на види параметрів та if у функціях (5 балів) -->
+            <div id="task-fn-quiz-1" class="task-block bg-yellow-50/70 p-5 rounded-xl border-2 border-yellow-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-yellow-950">🎯 Вправа 2.2. Тест-перевірка: параметри та <code>if</code> у функціях</h3>
+                    <span id="badge-fn-quiz-1" class="text-xs font-bold bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2"><code>def mult(a, b=3):
+    return a * b
+print(mult(4), mult(4, 2))</code></pre>
+                        <p class="font-bold text-xs text-gray-900 mb-2">1. Що виведе цей код?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="12_12"> <code>12 12</code></label>
+                            <label class="block p-1 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="12_8"> <code>12 8</code></label>
+                            <label class="block p-1 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_1" value="err"> Помилка</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">2. Який заголовок функції записано ПРАВИЛЬНО?</p>
+                        <div class="space-y-1.5 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="bad"> <code>def f(a=5, b):</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="good"> <code>def f(a, b=5):</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_2" value="bad2"> <code>def f(a, b)</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded mb-2"><code>def check(*nums):
+    return len(nums)
+print(check(7, 2, 9))</code></pre>
+                        <p class="font-bold text-xs text-gray-900 mb-2">3. Що поверне <code>check(7, 2, 9)</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="18"> <code>18</code> (суму)</label>
+                            <label class="block p-1 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="3"> <code>3</code> (кількість аргументів)</label>
+                            <label class="block p-1 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq1_3" value="9"> <code>9</code> (останнє число)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFnQuiz1()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити тест</button>
+                <div id="feedback-fn-quiz-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 2: Порядок параметрів (4 бали) -->
+            <div id="task-fn-bug-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.3. Виправ помилку: порядок параметрів за замовчуванням</h3>
+                    <span id="badge-fn-bug-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зараз код викликає <code>SyntaxError</code>, бо необов'язковий параметр <code>discount=10</code> стоїть перед обов'язковим <code>cost</code>. Поміняй параметри місцями: <code>def price(cost, discount=10):</code>.
+                </p>
+                <div class="editor-container" style="height: 120px;">
+                    <pre id="fn-bug-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-bug-2-editor" class="code-input font-mono" spellcheck="false">def price(discount=10, cost):
+    return cost - discount
+
+print(price(100))</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-bug-2-editor', 'fn-bug-2-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnBug2()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('fn-bug-2-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-bug-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-bug-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 2.4 (Рівень 1): Необов'язковий параметр (4 бали) -->
+            <div id="task-fn-prac-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 1 · Необов'язковий параметр</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 2.4. Площа прямокутника <code>rect_area(a, b=1)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Напиши функцію <code>rect_area(a, b=1)</code>, де <code>a</code> — обов'язковий параметр, а <code>b=1</code> — необов'язковий. Функція має повертати <code>a * b</code>.
+                </p>
+                <div class="editor-container" style="height: 150px;">
+                    <pre id="fn-prac-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-3-editor" class="code-input font-mono" spellcheck="false">def rect_area(a, b=1):
+    # Поверни площу a * b:
+    
+
+print(rect_area(5, 3)) # 15
+print(rect_area(7))    # 7 (бо b=1)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-3-editor', 'fn-prac-3-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac3()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функцію</button>
+                    <button onclick="resetEditor('fn-prac-3-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 2.5 (Рівень 2): Функція з if усередині (4 бали) -->
+            <div id="task-fn-prac-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 2 · Функція з умовою if</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 2.5. Вартість доставки <code>delivery(order_sum)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Напиши функцію <code>delivery(order_sum)</code> з умовою <code>if</code> усередині:<br>
+                    • якщо сума замовлення <code>order_sum &gt;= 500</code> — доставка безкоштовна (поверни <code>0</code>);<br>
+                    • інакше доставка коштує <code>60</code> грн (поверни <code>60</code>).
+                </p>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="fn-prac-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-4-editor" class="code-input font-mono" spellcheck="false">def delivery(order_sum):
+    # Якщо order_sum >= 500 -> поверни 0, інакше -> поверни 60:
+    
+
+print(delivery(350)) # Має вивести 60
+print(delivery(500)) # Має вивести 0</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-4-editor', 'fn-prac-4-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac4()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функцію</button>
+                    <button onclick="resetEditor('fn-prac-4-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 2.6 (Рівень 3): Довільна кількість *nums + цикл + if (4 бали) -->
+            <div id="task-fn-prac-5" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 3 · Довільні параметри + if</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 2.6. Підрахунок додатних чисел <code>count_positive(*nums)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-5" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Напиши функцію <code>count_positive(*nums)</code>, яка приймає <strong>довільну кількість чисел</strong>, перебирає їх у циклі <code>for x in nums:</code>, рахує, скільки з них строго більші за нуль (<code>x &gt; 0</code>), і повертає цю кількість <code>k</code>.
+                </p>
+                <div class="editor-container" style="height: 185px;">
+                    <pre id="fn-prac-5-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-5-editor" class="code-input font-mono" spellcheck="false">def count_positive(*nums):
+    k = 0
+    # Перебери nums у циклі та порахуй ті, що > 0:
+    
+    return k
+
+print(count_positive(-2, 5, 0, 8, -1)) # Має вивести 2
+print(count_positive(1, 2, 3))         # Має вивести 3</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-5-editor', 'fn-prac-5-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac5()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функцію</button>
+                    <button onclick="resetEditor('fn-prac-5-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-5-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-5" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 3: ГЛОБАЛЬНІ ТА ЛОКАЛЬНІ ЗМІННІ
+             ===================================================================== -->
+        <section id="part-3" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-indigo-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-indigo-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">3</span>
+                    <span>Глобальні та локальні змінні (де чия пам'ять)</span>
+                </h2>
+                <span class="text-xs font-bold text-indigo-800 bg-indigo-100 px-3 py-1 rounded-full">15 балів</span>
+            </div>
+
+            <!-- Теорія без global -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-200 space-y-2">
+                    <h3 class="font-bold text-indigo-950 text-lg">📦 Локальна змінна (тільки всередині функції)</h3>
+                    <p class="text-sm text-gray-700 leading-relaxed">
+                        Уяви, що функція — це <strong>окрема закрита кімната</strong>. Усі змінні, створені всередині функції (і її параметри), є <strong>локальними</strong>: вони живуть лише під час роботи функції. Зовні програма про них нічого не знає!
+                    </p>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>def f():
+    k = 10   # локальна змінна
+    print(k) # працює (виведе 10)
+
+f()
+print(k)     # ПОМИЛКА NameError! Зовні k немає</code></pre>
+                </div>
+
+                <div class="bg-purple-50 p-5 rounded-xl border border-purple-200 space-y-2">
+                    <h3 class="font-bold text-purple-950 text-lg">🌍 Глобальна змінна та однакові імена</h3>
+                    <p class="text-sm text-gray-700 leading-relaxed">
+                        Змінна, створена в основній програмі, — <strong>глобальна</strong>. Функція може її <em>прочитати</em>. Але якщо всередині написати <code>x = 99</code>, то створиться окрема локальна змінна <code>x</code> — і це <strong>нічого не змінить</strong> у глобальній змінній!
+                    </p>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>x = 5        # глобальна змінна
+def change():
+    x = 99   # це інша (локальна) змінна x!
+
+change()
+print(x)     # виведе 5 (глобальна не змінилась!)</code></pre>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.1: Симулятор «Локальна vs Глобальна» (без global!) (4 бали) -->
+            <div id="task-fn-sim-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔭 Вправа 3.1. Симулятор пам'яті: «Локальна vs Глобальна»</h3>
+                    <span id="badge-fn-sim-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Натисни на кожен сценарій нижче, щоб побачити, як розділена пам'ять основної програми та функції.
+                </p>
+
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="runScopeSim(1)" class="bg-white hover:bg-indigo-50 border border-gray-300 hover:border-indigo-400 px-3 py-1.5 rounded-lg text-xs font-bold transition">1. Локальна не видна зовні</button>
+                    <button onclick="runScopeSim(2)" class="bg-white hover:bg-indigo-50 border border-gray-300 hover:border-indigo-400 px-3 py-1.5 rounded-lg text-xs font-bold transition">2. Читання глобальної змінної</button>
+                    <button onclick="runScopeSim(3)" class="bg-white hover:bg-indigo-50 border border-gray-300 hover:border-indigo-400 px-3 py-1.5 rounded-lg text-xs font-bold transition">3. Однакові імена нічого не змінюють зовні</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div class="md:col-span-5 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-xs">
+                        <div class="text-gray-400 font-sans uppercase text-[11px] mb-2">Код сценарію:</div>
+                        <pre id="ssim-code" class="leading-relaxed">Обери один із 3 сценаріїв вище...</pre>
+                    </div>
+                    <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-white p-3.5 rounded-xl border-2 border-purple-200">
+                            <div class="text-xs font-extrabold text-purple-800 uppercase mb-2">🌍 Глобальна пам'ять</div>
+                            <div id="ssim-global" class="font-mono text-xs space-y-1 text-gray-700">—</div>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border-2 border-indigo-200">
+                            <div class="text-xs font-extrabold text-indigo-800 uppercase mb-2">📦 Локальна пам'ять f()</div>
+                            <div id="ssim-local" class="font-mono text-xs space-y-1 text-gray-700">—</div>
+                        </div>
+                        <div id="ssim-explain" class="sm:col-span-2 bg-indigo-50 border border-indigo-200 text-indigo-950 rounded-lg p-3 text-xs sm:text-sm font-medium">
+                            Натисни на кнопку сценарію вище, щоб дослідити область видимості та отримати 4 бали.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.2: Тренажер на область видимості (4 бали) -->
+            <div id="task-fn-trace-2" class="task-block bg-indigo-50/50 p-5 rounded-xl border-2 border-indigo-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-indigo-950">🧩 Вправа 3.2. Тренажер: що виведе програма зі змінними?</h3>
+                    <span id="badge-fn-trace-2" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">Код А: Однакові імена</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>a = 5
+def test():
+    a = 20
+
+test()
+print(a)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе <code>print(a)</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="5"> <code>5</code> (глобальна <code>a</code> не змінилася)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="20"> <code>20</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_a" value="err"> Помилка</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">Код Б: Читання глобальної</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>k = 10
+def add_k(x):
+    return x + k
+
+print(add_k(4))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведе код?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="14"> <code>14</code> (бере <code>k = 10</code> і додає <code>4</code>)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="4"> <code>4</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_b" value="err"> Помилка <code>NameError</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">Код В: Локальна зовні</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def calc():
+    res = 10 + 5
+
+calc()
+print(res)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що відбудеться під час запуску?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="15"> Виведе <code>15</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="none"> Виведе <code>None</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="ft2_c" value="err"> Помилка <code>NameError</code> (бо <code>res</code> локальна)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFnTrace2()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-fn-trace-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- БАГ 3: Локальна змінна зовні (3 бали) -->
+            <div id="task-fn-bug-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 3.3. Виправ помилку: локальна змінна за межами функції</h3>
+                    <span id="badge-fn-bug-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">3 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зараз код падає з помилкою <code>NameError</code>, бо <code>ans</code> — локальна змінна. Додай <code>return ans</code> всередину <code>calc(a, b)</code> і виведи на екран результат виклику <code>calc(3, 4)</code> (число <code>10</code>).
+                </p>
+                <div class="editor-container" style="height: 125px;">
+                    <pre id="fn-bug-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-bug-3-editor" class="code-input font-mono" spellcheck="false">def calc(a, b):
+    ans = a * 2 + b
+
+calc(3, 4)
+print(ans)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-bug-3-editor', 'fn-bug-3-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnBug3()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('fn-bug-3-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-bug-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-bug-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 3.4: Правильний обмін через параметр і return (4 бали) -->
+            <div id="task-fn-prac-6" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-indigo-100 text-indigo-900 px-2.5 py-1 rounded">🟢 Практика 3.4 · Безпечна робота зі змінними</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 3.4. Оновлення очок гравця <code>add_bonus(points, bonus=10)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-6" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Замість того щоб змінювати зовнішню змінну всередині функції, правильний спосіб — передати її через параметр і повернути нове значення! Напиши функцію <code>add_bonus(points, bonus=10)</code>, яка повертає <code>points + bonus</code>.
+                </p>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="fn-prac-6-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-6-editor" class="code-input font-mono" spellcheck="false">def add_bonus(points, bonus=10):
+    # Поверни нову кількість очок:
+    
+
+score = 50
+score = add_bonus(score)
+print(score) # Має вивести 60</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-6-editor', 'fn-prac-6-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac6()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функцію</button>
+                    <button onclick="resetEditor('fn-prac-6-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-6-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-6" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 4: ПРИНЦИП ДЕКОМПОЗИЦІЇ (ПЕРЕХІД ІЗ ФУНКЦІЇ В ФУНКЦІЮ)
+             ===================================================================== -->
+        <section id="part-4" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-amber-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-amber-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">4</span>
+                    <span>Принцип декомпозиції: одна функція викликає іншу</span>
+                </h2>
+                <span class="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія декомпозиції -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-amber-50 p-5 rounded-xl border border-amber-200">
+                        <h3 class="font-bold text-amber-950 text-lg mb-2">🧱 Що таке декомпозиція?</h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            <strong>Декомпозиція</strong> — це розбиття складної задачі на кілька маленьких простих функцій (як деталі LEGO). Одна функція може <strong>викликати іншу функцію</strong>, щоб скористатися готовим результатом!
+                        </p>
+                        <ul class="list-disc pl-5 text-xs sm:text-sm text-gray-700 space-y-1">
+                            <li>Кожну просту функцію легко перевірити окремо.</li>
+                            <li><strong>Як працює перехід:</strong> коли функція <code>A</code> викликає функцію <code>B</code>, виконання переходить у <code>B</code>, обчислює відповідь і повертається точно в те місце функції <code>A</code>, звідки її викликали.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-xs sm:text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2">Приклад: функція викликає функцію</div>
+                    <div class="leading-relaxed">
+                        <div><span class="hl-keyword">def</span> <span class="hl-function">sq</span>(x): <span class="hl-comment"># 1. Допоміжна функція</span></div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> x * x</div>
+                        <div class="mt-2"><span class="hl-keyword">def</span> <span class="hl-function">sum_sq</span>(a, b): <span class="hl-comment"># 2. Викликає sq()</span></div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> <span class="hl-function">sq</span>(a) + <span class="hl-function">sq</span>(b)</div>
+                        <div class="mt-2"><span class="hl-function">print</span>(<span class="hl-function">sum_sq</span>(<span class="hl-number">3</span>, <span class="hl-number">4</span>)) <span class="hl-comment"># 9 + 16 = 25</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 4.1: Симулятор переходів між функціями (4 бали) -->
+            <div id="task-fn-sim-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔀 Вправа 4.1. Симулятор переходів: як програма стрибає між функціями</h3>
+                    <span id="badge-fn-sim-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Задай числа <code>a</code> та <code>b</code> і натискай <strong>«⏭ Наступний крок»</strong>, щоб побачити перехід із <code>sum_doubles</code> у <code>double</code> і назад!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <div class="md:col-span-6 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-xs sm:text-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap gap-3 mb-3 pb-3 border-b border-gray-700 font-sans text-xs">
+                                <label class="flex items-center gap-1.5">
+                                    <span>Значення <code>a =</code></span>
+                                    <input id="dsim-a" type="number" min="1" max="20" value="3" onchange="resetDecompSim()" class="w-14 bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-center font-mono">
+                                </label>
+                                <label class="flex items-center gap-1.5">
+                                    <span>Значення <code>b =</code></span>
+                                    <input id="dsim-b" type="number" min="1" max="20" value="5" onchange="resetDecompSim()" class="w-14 bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-center font-mono">
+                                </label>
+                            </div>
+                            <div class="space-y-1">
+                                <div id="dsim-l1"><span class="hl-keyword">def</span> <span class="hl-function">double</span>(x):</div>
+                                <div id="dsim-l2">&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> x * 2</div>
+                                <div class="h-1"></div>
+                                <div id="dsim-l3"><span class="hl-keyword">def</span> <span class="hl-function">sum_doubles</span>(a, b):</div>
+                                <div id="dsim-l4">&nbsp;&nbsp;&nbsp;&nbsp;d1 = <span class="hl-function">double</span>(a)</div>
+                                <div id="dsim-l5">&nbsp;&nbsp;&nbsp;&nbsp;d2 = <span class="hl-function">double</span>(b)</div>
+                                <div id="dsim-l6">&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> d1 + d2</div>
+                                <div class="h-1"></div>
+                                <div id="dsim-l7">res = <span class="hl-function">sum_doubles</span>(<span id="dsim-lbl-a">3</span>, <span id="dsim-lbl-b">5</span>)</div>
+                                <div id="dsim-l8"><span class="hl-function">print</span>(res)</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-700 font-sans">
+                            <button onclick="stepDecompSim()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">⏭ Наступний крок</button>
+                            <button onclick="runAllDecompSim()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">▶ Пройти все</button>
+                            <button onclick="resetDecompSim()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-1.5 px-3 rounded text-xs sm:text-sm transition">↺ Спочатку</button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-6 bg-white p-4 rounded-xl border border-gray-200 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="text-xs font-bold text-gray-500 uppercase mb-2">Активний ланцюжок викликів:</div>
+                            <div id="dsim-stack" class="space-y-1.5 font-mono text-xs">
+                                <div class="bg-gray-100 p-2 rounded border border-gray-200 text-gray-500">Натисни «Наступний крок», щоб почати...</div>
+                            </div>
+                        </div>
+                        <div id="dsim-explain" class="bg-amber-50 border border-amber-200 text-amber-950 rounded-lg p-3 text-xs sm:text-sm font-medium">
+                            Тут з'явиться пояснення кожного переходу між функціями.
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-500 uppercase mb-1">Екран консолі:</div>
+                            <pre id="dsim-out" class="bg-gray-900 text-green-400 font-mono text-xs p-2.5 rounded-lg min-h-[38px]"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 4.2: Тренажер аналізу декомпозиції (5 балів) -->
+            <div id="task-fn-trace-3" class="task-block bg-amber-50/50 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">🧩 Вправа 4.2. Тренажер декомпозиції: прослідкуй переходи</h3>
+                    <span id="badge-fn-trace-3" class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800 uppercase mb-2">1. Послідовний виклик</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def add1(x):
+    return x + 1
+
+def mul2(x):
+    return add1(x) * 2
+
+print(mul2(4))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведеться?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_a" value="9"> <code>9</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_a" value="10"> <code>10</code> (спершу 4+1=5, потім 5*2=10)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_a" value="8"> <code>8</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800 uppercase mb-2">2. Максимум із трьох</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def max2(a, b):
+    if a &gt; b: return a
+    return b
+
+def max3(a, b, c):
+    return max2(max2(a, b), c)
+
+print(max3(7, 12, 5))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що поверне <code>max3(7, 12, 5)</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_b" value="7"> <code>7</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_b" value="12"> <code>12</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_b" value="5"> <code>5</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800 uppercase mb-2">3. Площа двох кімнат</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def area(a, b):
+    return a * b
+
+def total(w1, l1, w2, l2):
+    return area(w1, l1) + area(w2, l2)
+
+print(total(2, 3, 4, 5))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яка сумарна площа виведеться?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_c" value="14"> <code>14</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_c" value="26"> <code>26</code> (бо 2*3 + 4*5 = 26)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="ft3_c" value="120"> <code>120</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFnTrace3()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-fn-trace-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 4.3 (Рівень 1): Калькулятор знижок (5 балів) -->
+            <div id="task-fn-prac-7" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 1 · Виклик іншої функції</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 4.3. Калькулятор знижки (<code>calc_discount</code> + <code>final_price</code>)</h3>
+                    </div>
+                    <span id="badge-fn-prac-7" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    1) Функція <code>calc_discount(price, percent=10)</code> вже рахує знижку.<br>
+                    2) Допиши функцію <code>final_price(price, percent=10)</code>, яка викликає <code>calc_discount(price, percent)</code> і повертає нову ціну: <code>price - calc_discount(price, percent)</code>.
+                </p>
+                <div class="editor-container" style="height: 195px;">
+                    <pre id="fn-prac-7-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-7-editor" class="code-input font-mono" spellcheck="false">def calc_discount(price, percent=10):
+    return price * percent / 100
+
+def final_price(price, percent=10):
+    # Виклич calc_discount(price, percent) і поверни нову ціну:
+    
+
+print(final_price(100))     # Має вивести 90.0
+print(final_price(200, 25)) # Має вивести 150.0</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-7-editor', 'fn-prac-7-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac7()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функції</button>
+                    <button onclick="resetEditor('fn-prac-7-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-7-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-7" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 4.4 (Рівень 2): Декомпозиція + if + *nums (6 балів) -->
+            <div id="task-fn-prac-8" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 2 · Декомпозиція + *nums + if</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 4.4. Підрахунок парних (<code>is_even</code> + <code>count_evens</code>)</h3>
+                    </div>
+                    <span id="badge-fn-prac-8" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    1) Напиши функцію <code>is_even(n)</code>, яка повертає <code>True</code>, якщо число парне (<code>n % 2 == 0</code>), інакше <code>False</code>.<br>
+                    2) Напиши функцію <code>count_evens(*nums)</code>, яка перебирає числа з <code>nums</code> і для кожного викликає <code>is_even(x)</code>, повертаючи кількість парних чисел.
+                </p>
+                <div class="editor-container" style="height: 230px;">
+                    <pre id="fn-prac-8-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-8-editor" class="code-input font-mono" spellcheck="false">def is_even(n):
+    # Поверни True якщо n парне, інакше False:
+    
+
+def count_evens(*nums):
+    k = 0
+    # У циклі for x in nums: перевіряй if is_even(x):
+    
+    return k
+
+print(count_evens(3, 4, 7, 10, 12)) # Має вивести 3
+print(count_evens(1, 5, 9))         # Має вивести 0</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-8-editor', 'fn-prac-8-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac8()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити функції</button>
+                    <button onclick="resetEditor('fn-prac-8-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-8-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-8" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 5: РЕКУРСІЯ ТА ПРОСТІ РЕКУРЕНТНІ ВПРАВИ
+             ===================================================================== -->
+        <section id="part-5" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-rose-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-rose-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">5</span>
+                    <span>Основи рекурсії та прості рекурентні вправи</span>
+                </h2>
+                <span class="text-xs font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія рекурсії -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-rose-50 p-5 rounded-xl border border-rose-200">
+                        <h3 class="font-bold text-rose-950 text-lg mb-2">🪆 Що таке рекурсія?</h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            <strong>Рекурсія</strong> — це коли функція викликає <strong>сама себе</strong>! Це як матрьошка: відкриваєш велику — всередині менша, доки не дійдеш до найменшої фігурки.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                            <div class="bg-white p-3 rounded-lg border border-rose-200">
+                                <div class="font-bold text-rose-900 mb-1">1. Базовий випадок (стоп-кран)</div>
+                                <p class="text-gray-600">Найпростіший випадок (<code>if n == 1: return 1</code>), де функція одразу повертає відповідь і <strong>зупиняється</strong>.</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-lg border border-rose-200">
+                                <div class="font-bold text-rose-900 mb-1">2. Рекурсивний крок</div>
+                                <p class="text-gray-600">Виклик самої себе з меншим аргументом (<code>n - 1</code>), що наближається до базового випадку.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 p-4 rounded-xl border-l-4 border-amber-500 text-sm text-amber-950">
+                        ⚠️ <strong>Рекурентні формули з математики:</strong><br>
+                        Коли кожен наступний елемент виражається через попередній — наприклад, <code>a(1) = 2</code>, а <code>a(n) = a(n - 1) + 3</code> — це прямо записується у вигляді рекурсивної функції!
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-xs sm:text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2">Класичний приклад: сума 1 + 2 + ... + n</div>
+                    <div class="leading-relaxed">
+                        <div><span class="hl-keyword">def</span> <span class="hl-function">sum_to</span>(n):</div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">if</span> n == <span class="hl-number">1</span>: <span class="hl-comment"># 1. Базовий випадок</span></div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> <span class="hl-number">1</span></div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-keyword">return</span> n + <span class="hl-function">sum_to</span>(n - <span class="hl-number">1</span>) <span class="hl-comment"># 2. Крок</span></div>
+                        <div class="mt-2"><span class="hl-function">print</span>(<span class="hl-function">sum_to</span>(<span class="hl-number">4</span>)) <span class="hl-comment"># 4+3+2+1 = 10</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 5.1: Покроковий візуалізатор рекурсії (4 бали) -->
+            <div id="task-fn-sim-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔄 Вправа 5.1. Покрокова симуляція рекурсії: «Спуск і Повернення»</h3>
+                    <span id="badge-fn-sim-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Обери функцію та число <code>n</code>, і клацай <strong>«⏭ Наступний крок»</strong> або <strong>«▶ Показати весь процес»</strong>, щоб на власні очі побачити, як рекурсія спочатку спускається до базового випадку, а потім повертає результат вгору!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <div class="md:col-span-5 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-xs sm:text-sm flex flex-col justify-between space-y-3">
+                        <div class="space-y-2 font-sans text-xs">
+                            <label class="block">
+                                <span class="text-gray-400 block mb-1">Обери функцію:</span>
+                                <select id="rsim-fn" onchange="resetRecSim()" class="w-full bg-gray-800 text-white border border-gray-600 rounded px-2.5 py-1.5 font-mono text-xs">
+                                    <option value="sum">sum_to(n): сума 1 + ... + n</option>
+                                    <option value="fact">fact(n): факторіал 1 * ... * n</option>
+                                    <option value="seq">a(n): рекурентна a(n) = a(n-1) + 3</option>
+                                </select>
+                            </label>
+                            <label class="flex items-center gap-2">
+                                <span class="text-gray-400">Аргумент <code>n =</code></span>
+                                <input id="rsim-n" type="number" min="2" max="5" value="4" onchange="resetRecSim()" class="w-16 bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-center font-mono">
+                            </label>
+                        </div>
+                        <pre id="rsim-code" class="bg-black/40 p-3 rounded border border-gray-700 text-xs leading-relaxed"></pre>
+                        <div class="flex flex-wrap gap-2 font-sans">
+                            <button onclick="stepRecSim()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">⏭ Наступний крок</button>
+                            <button onclick="runAllRecSim()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">▶ Показати все</button>
+                            <button onclick="resetRecSim()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-1.5 px-3 rounded text-xs sm:text-sm transition">↺ Спочатку</button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 bg-white p-4 rounded-xl border border-gray-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-200">
+                            <div class="text-xs font-extrabold text-blue-900 uppercase mb-2">⬇️ 1. Занурення (до бази)</div>
+                            <div id="rsim-down" class="space-y-1.5 font-mono text-xs text-gray-700">Натисни «Наступний крок»...</div>
+                        </div>
+                        <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+                            <div class="text-xs font-extrabold text-emerald-900 uppercase mb-2">⬆️ 2. Повернення результатів</div>
+                            <div id="rsim-up" class="space-y-1.5 font-mono text-xs text-gray-700">Очікування базового випадку...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 5.2: Тренажер рекурентних обчислень (5 балів) -->
+            <div id="task-fn-trace-4" class="task-block bg-rose-50/50 p-5 rounded-xl border-2 border-rose-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-rose-950">🧮 Вправа 5.2. Тренажер простих рекурентних вправ</h3>
+                    <span id="badge-fn-trace-4" class="text-xs font-bold bg-rose-100 text-rose-900 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-bold text-rose-700 uppercase mb-2">1. Рекурентна послідовність</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def a(n):
+    if n == 1:
+        return 2
+    return a(n - 1) + 3
+
+print(a(4))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Чому дорівнює <code>a(4)</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_a" value="8"> <code>8</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_a" value="11"> <code>11</code> (2 → 5 → 8 → 11)</label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_a" value="14"> <code>14</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-bold text-rose-700 uppercase mb-2">2. Рекурсивний добуток</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def p(n):
+    if n &lt;= 1:
+        return 1
+    return n * p(n - 1)
+
+print(p(4))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе <code>p(4)</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_b" value="10"> <code>10</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_b" value="24"> <code>24</code> (бо 4 * 3 * 2 * 1 = 24)</label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_b" value="12"> <code>12</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-bold text-rose-700 uppercase mb-2">3. Зворотний відлік</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>def show(n):
+    if n == 0:
+        return
+    print(n)
+    show(n - 1)
+
+show(3)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Які числа з'являться на екрані?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_c" value="1_2_3"> <code>1, 2, 3</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_c" value="3_2_1"> <code>3, 2, 1</code> (друкує до виклику)</label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="ft4_c" value="3_2_1_0"> <code>3, 2, 1, 0</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFnTrace4()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити обчислення</button>
+                <div id="feedback-fn-trace-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 5.3: Бліц-тест (3 бали) -->
+            <div id="task-fn-quiz-2" class="task-block bg-yellow-50/70 p-5 rounded-xl border-2 border-yellow-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-yellow-950">⚡ Вправа 5.3. Бліц-тест: головне про рекурсію</h3>
+                    <span id="badge-fn-quiz-2" class="text-xs font-bold bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">3 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">1. Що станеться, якщо забути базовий випадок (умову зупинки)?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_1" value="zero"> Поверне <code>0</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_1" value="rec_err"> Виникне помилка <code>RecursionError</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_1" value="once"> Виконається 1 раз</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">2. Рекурентна формула: <code>b(1) = 5</code>, <code>b(n) = b(n - 1) * 2</code>. Чому дорівнює <code>b(3)</code>?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_2" value="10"> <code>10</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_2" value="20"> <code>20</code> (5 → 10 → 20)</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_2" value="15"> <code>15</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">3. Як у <code>def f(n):</code> правильно рухатися до бази <code>n == 1</code> (для <code>n &gt; 1</code>)?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_3" value="same"> <code>f(n)</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_3" value="minus1"> <code>f(n - 1)</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="fq2_3" value="plus1"> <code>f(n + 1)</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkFnQuiz2()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Відповісти</button>
+                <div id="feedback-fn-quiz-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 5.4 (Рівень 1): sum_to(n) (4 бали) -->
+            <div id="task-fn-prac-9" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 1 · Рекурсія</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 5.4. Рекурсивна сума чисел <code>sum_to(n)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-9" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Напиши рекурсивну функцію <code>sum_to(n)</code> (без циклів!), яка для <code>n &gt;= 1</code> знаходить суму <code>1 + 2 + ... + n</code>:<br>
+                    • базовий випадок: якщо <code>n == 1</code>, поверни <code>1</code>;<br>
+                    • рекурсивний крок: інакше поверни <code>n + sum_to(n - 1)</code>.
+                </p>
+                <div class="editor-container" style="height: 170px;">
+                    <pre id="fn-prac-9-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-9-editor" class="code-input font-mono" spellcheck="false">def sum_to(n):
+    # Напиши базовий випадок та рекурсивний крок:
+    
+
+print(sum_to(4)) # Має вивести 10
+print(sum_to(5)) # Має вивести 15</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-9-editor', 'fn-prac-9-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac9()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рекурсію</button>
+                    <button onclick="resetEditor('fn-prac-9-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-9-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-9" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 5.5 (Рівень 2): power_rec(a, n) (4 бали) -->
+            <div id="task-fn-prac-10" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 2 · Рекурентне завдання</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 5.5. Рекурентний степінь <code>power_rec(a, n)</code></h3>
+                    </div>
+                    <span id="badge-fn-prac-10" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Запиши рекурентну формулу степеня <span class="font-mono">a<sup>n</sup></span> у вигляді рекурсивної функції (без циклів та оператора <code>**</code>):<br>
+                    • якщо <code>n == 0</code>, поверни <code>1</code>;<br>
+                    • інакше поверни <code>a * power_rec(a, n - 1)</code>.
+                </p>
+                <div class="editor-container" style="height: 175px;">
+                    <pre id="fn-prac-10-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="fn-prac-10-editor" class="code-input font-mono" spellcheck="false">def power_rec(a, n):
+    # Напиши базовий випадок (n == 0) та рекурсивний виклик:
+    
+
+print(power_rec(2, 4)) # Має вивести 16
+print(power_rec(3, 0)) # Має вивести 1</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('fn-prac-10-editor', 'fn-prac-10-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkFnPrac10()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рекурсію</button>
+                    <button onclick="resetEditor('fn-prac-10-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="fn-prac-10-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-fn-prac-10" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- Фінальний блок -->
+        <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 text-center space-y-4">
+            <div id="completion-banner" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-xl p-5 mb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mb-1">🎉 Вітаємо! Ти успішно опанував першу частину теми «Функції у Python» на 100 балів!</h2>
+                <p class="text-sm sm:text-base text-emerald-700">Усі 24 завдання — від основ та параметрів до області видимості, декомпозиції та рекурсії — виконано!</p>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900">Навігація курсом</h3>
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <a href="lists.html" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    ← Списки (Масиви)
+                </a>
+                <a href="index.html" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-xl transition">
+                    На головну сторінку курсу
+                </a>
+                <a href="dictionaries.html" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    Далі: Словники (Dictionary) →
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let pyodideInstance = null;
+        let score = 0;
+        const totalSteps = 24;
+        const completedTasks = new Set();
+        const initialEditorValues = {};
+
+        const editorIds = [
+            ['fn-bug-1-editor', 'fn-bug-1-hl'],
+            ['fn-prac-1-editor', 'fn-prac-1-hl'],
+            ['fn-prac-2-editor', 'fn-prac-2-hl'],
+            ['fn-bug-2-editor', 'fn-bug-2-hl'],
+            ['fn-prac-3-editor', 'fn-prac-3-hl'],
+            ['fn-prac-4-editor', 'fn-prac-4-hl'],
+            ['fn-prac-5-editor', 'fn-prac-5-hl'],
+            ['fn-bug-3-editor', 'fn-bug-3-hl'],
+            ['fn-prac-6-editor', 'fn-prac-6-hl'],
+            ['fn-prac-7-editor', 'fn-prac-7-hl'],
+            ['fn-prac-8-editor', 'fn-prac-8-hl'],
+            ['fn-prac-9-editor', 'fn-prac-9-hl'],
+            ['fn-prac-10-editor', 'fn-prac-10-hl']
+        ];
+
+        function highlightCode(text) {
+            const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return escaped.replace(/(#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:def|return|while|for|in|range|break|continue|if|elif|else|and|or|not|pass)\b|\b(?:True|False|None)\b|\b(?:print|input|int|float|str|len|sum|abs|min|max|round)\b|\b\d+\b)/g, (token) => {
+                if (token.startsWith('#')) return `<span class="hl-comment">${token}</span>`;
+                if (token.startsWith('"') || token.startsWith("'")) return `<span class="hl-string">${token}</span>`;
+                if (/^(True|False|None)$/.test(token)) return `<span class="hl-bool">${token}</span>`;
+                if (/^\d/.test(token)) return `<span class="hl-number">${token}</span>`;
+                if (/^(print|input|int|float|str|len|sum|abs|min|max|round)$/.test(token)) return `<span class="hl-function">${token}</span>`;
+                return `<span class="hl-keyword">${token}</span>`;
+            });
+        }
+
+        function setupEditor(inputId, hlId) {
+            const input = document.getElementById(inputId);
+            const hl = document.getElementById(hlId);
+            if (!input || !hl) return;
+            initialEditorValues[inputId] = input.value;
+
+            const sync = () => {
+                hl.innerHTML = highlightCode(input.value) + '\n';
+                hl.scrollTop = input.scrollTop;
+                hl.scrollLeft = input.scrollLeft;
+            };
+            input.addEventListener('input', sync);
+            input.addEventListener('scroll', sync);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = input.selectionStart;
+                    const end = input.selectionEnd;
+                    input.setRangeText('    ', start, end, 'end');
+                    sync();
+                }
+            });
+            sync();
+        }
+        editorIds.forEach(([inp, hl]) => setupEditor(inp, hl));
+
+        function resetEditor(inputId) {
+            const input = document.getElementById(inputId);
+            if (input && initialEditorValues[inputId] !== undefined) {
+                input.value = initialEditorValues[inputId];
+                input.dispatchEvent(new Event('input'));
+            }
+        }
+
+        // ================= DEMO 1.1: print() vs return =================
+        function runPrintVsReturn(mode) {
+            const out = document.getElementById('pvr-output');
+            if (mode === 'print') {
+                out.className = 'bg-gray-900 text-rose-300 font-mono text-xs sm:text-sm p-3.5 rounded-lg whitespace-pre-wrap';
+                out.innerHTML = `10  <span class="text-gray-400">(надрукувалося на екран усередині функції)</span>\n<span class="text-rose-400 font-bold">TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'</span>\n\n👉 Функція з print() лише показала 10 на екрані, але повернула None (порожнечу). Додати None + 5 неможливо!`;
+            } else {
+                out.className = 'bg-gray-900 text-emerald-300 font-mono text-xs sm:text-sm p-3.5 rounded-lg whitespace-pre-wrap';
+                out.innerHTML = `15\n\n👉 Команда return віддала число 10 у програму! Тоді 10 + 5 = 15, і print(y) вивів 15.`;
+            }
+            completeTask('fn-demo-1', 3);
+        }
+
+        // ================= SIMULATOR 2.1: Parameter Explorer =================
+        let paramSimMode = 'req';
+
+        function setParamSimMode(mode) {
+            paramSimMode = mode;
+            ['req', 'def', 'var'].forEach(m => {
+                const btn = document.getElementById(`psim-btn-${m}`);
+                if (m === mode) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-teal-600 text-white transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition';
+                }
+            });
+
+            const codeEl = document.getElementById('psim-code');
+            const ctrlEl = document.getElementById('psim-controls');
+            if (mode === 'req') {
+                codeEl.innerHTML = `<span class="hl-keyword">def</span> <span class="hl-function">add</span>(a, b):\n    <span class="hl-keyword">return</span> a + b`;
+                ctrlEl.innerHTML = `
+                    <div class="flex flex-wrap gap-3 items-center text-gray-200">
+                        <label>a = <input id="psim-a" type="number" value="4" class="w-16 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-center font-mono"></label>
+                        <label>b = <input id="psim-b" type="number" value="7" class="w-16 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-center font-mono"></label>
+                    </div>`;
+            } else if (mode === 'def') {
+                codeEl.innerHTML = `<span class="hl-keyword">def</span> <span class="hl-function">power</span>(a, b=<span class="hl-number">2</span>):\n    <span class="hl-keyword">return</span> a ** b`;
+                ctrlEl.innerHTML = `
+                    <div class="flex flex-wrap gap-3 items-center text-gray-200">
+                        <label>a = <input id="psim-a" type="number" value="5" class="w-16 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-center font-mono"></label>
+                        <label class="flex items-center gap-1.5"><input id="psim-use-b" type="checkbox" onchange="document.getElementById('psim-b').disabled = !this.checked"> Передати b = <input id="psim-b" type="number" value="3" disabled class="w-14 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-center font-mono disabled:opacity-40"></label>
+                    </div>`;
+            } else {
+                codeEl.innerHTML = `<span class="hl-keyword">def</span> <span class="hl-function">summa</span>(*nums):\n    <span class="hl-keyword">return</span> <span class="hl-function">sum</span>(nums)`;
+                ctrlEl.innerHTML = `
+                    <div class="text-gray-200">
+                        <label class="block mb-1 text-gray-400">Числа через кому (будь-яка кількість):</label>
+                        <input id="psim-list" type="text" value="2, 5, 10, 3" class="w-full bg-gray-800 border border-gray-600 rounded px-2.5 py-1 font-mono text-white">
+                    </div>`;
+            }
+            document.getElementById('psim-boxes').innerHTML = '';
+        }
+
+        function runParamSim() {
+            const boxes = document.getElementById('psim-boxes');
+            const res = document.getElementById('psim-result');
+
+            if (paramSimMode === 'req') {
+                const a = parseInt(document.getElementById('psim-a').value) || 0;
+                const b = parseInt(document.getElementById('psim-b').value) || 0;
+                boxes.innerHTML = `
+                    <div class="bg-teal-50 border border-teal-200 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-teal-700">параметр a</div><div class="text-lg font-bold">${a}</div></div>
+                    <div class="bg-teal-50 border border-teal-200 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-teal-700">параметр b</div><div class="text-lg font-bold">${b}</div></div>
+                    <div class="bg-gray-900 text-green-400 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-gray-400">return</div><div class="text-lg font-bold">${a + b}</div></div>`;
+                res.innerHTML = `✅ Виклик <code>add(${a}, ${b})</code>: обидва обов'язкові параметри отримали значення, функція повернула <strong>${a + b}</strong>.`;
+            } else if (paramSimMode === 'def') {
+                const a = parseInt(document.getElementById('psim-a').value) || 0;
+                const useB = document.getElementById('psim-use-b').checked;
+                const b = useB ? (parseInt(document.getElementById('psim-b').value) || 0) : 2;
+                const callStr = useB ? `power(${a}, ${b})` : `power(${a})`;
+                const bNote = useB ? 'передано явно' : 'за замовчуванням';
+                boxes.innerHTML = `
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-blue-700">a (обов'язк.)</div><div class="text-lg font-bold">${a}</div></div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-amber-800">b (${bNote})</div><div class="text-lg font-bold">${b}</div></div>
+                    <div class="bg-gray-900 text-green-400 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-gray-400">return</div><div class="text-lg font-bold">${Math.pow(a, b)}</div></div>`;
+                res.innerHTML = `✅ Виклик <code>${callStr}</code>: параметр <code>b</code> дорівнює <strong>${b}</strong> (${bNote}), результат <strong>${Math.pow(a, b)}</strong>.`;
+            } else {
+                const raw = document.getElementById('psim-list').value;
+                const nums = raw.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+                const s = nums.reduce((acc, v) => acc + v, 0);
+                boxes.innerHTML = `
+                    <div class="bg-purple-50 border border-purple-200 rounded-lg px-3 py-2 font-mono text-xs"><div class="text-purple-700">набір nums</div><div class="text-sm font-bold">(${nums.join(', ')})</div></div>
+                    <div class="bg-gray-900 text-green-400 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-gray-400">len(nums)</div><div class="text-lg font-bold">${nums.length}</div></div>
+                    <div class="bg-gray-900 text-green-400 rounded-lg px-3 py-2 text-center font-mono text-xs"><div class="text-gray-400">return sum</div><div class="text-lg font-bold">${s}</div></div>`;
+                res.innerHTML = `✅ Виклик <code>summa(${nums.join(', ')})</code>: зірочка <code>*nums</code> зібрала <strong>${nums.length}</strong> арг. і повернула їх суму <strong>${s}</strong>.`;
+            }
+            completeTask('fn-sim-1', 4);
+        }
+
+        // ================= SIMULATOR 3.1: Scope Explorer (NO global) =================
+        function runScopeSim(id) {
+            const codeEl = document.getElementById('ssim-code');
+            const globEl = document.getElementById('ssim-global');
+            const locEl = document.getElementById('ssim-local');
+            const expEl = document.getElementById('ssim-explain');
+
+            if (id === 1) {
+                codeEl.textContent = `def f():\n    a = 5\n\nf()\nprint(a) # Помилка!`;
+                globEl.innerHTML = `<span class="text-gray-400 italic">(змінної a тут немає)</span>`;
+                locEl.innerHTML = `<div><span class="font-bold text-indigo-700">a = 5</span> <span class="text-gray-400">(тільки всередині f)</span></div>`;
+                expEl.innerHTML = `❌ <strong>NameError:</strong> змінна <code>a</code> створена всередині <code>f()</code>, тому вона локальна. Після завершення функції її не видно в основній програмі.`;
+            } else if (id === 2) {
+                codeEl.textContent = `x = 10\ndef f():\n    print(x + 5)\n\nf() # Виведе 15`;
+                globEl.innerHTML = `<div><span class="font-bold text-purple-700">x = 10</span></div>`;
+                locEl.innerHTML = `<span class="text-gray-500">Читає глобальну <code>x = 10</code> ➔ виводить <code>15</code></span>`;
+                expEl.innerHTML = `✅ Функція може <strong>прочитати</strong> глобальну змінну <code>x</code>, якщо всередині не створюється своя змінна з таким самим ім'ям.`;
+            } else {
+                codeEl.textContent = `x = 10\ndef f():\n    x = 99\n\nf()\nprint(x) # Виведе 10!`;
+                globEl.innerHTML = `<div><span class="font-bold text-purple-700">x = 10</span> <span class="text-emerald-700">(не змінилася!)</span></div>`;
+                locEl.innerHTML = `<div><span class="font-bold text-indigo-700">x = 99</span> <span class="text-gray-400">(окрема локальна змінна)</span></div>`;
+                expEl.innerHTML = `💡 <strong>Однакові імена — різні коробки:</strong> рядок <code>x = 99</code> усередині функції створює нову локальну змінну, тому глобальна змінна <code>x = 10</code> <strong>ніяк не змінюється</strong>!`;
+            }
+            completeTask('fn-sim-2', 4);
+        }
+
+        // ================= SIMULATOR 4.1: Decomposition Call Stack =================
+        let dsimSteps = [];
+        let dsimIdx = 0;
+
+        function buildDecompSteps() {
+            const a = parseInt(document.getElementById('dsim-a').value) || 3;
+            const b = parseInt(document.getElementById('dsim-b').value) || 5;
+            document.getElementById('dsim-lbl-a').textContent = a;
+            document.getElementById('dsim-lbl-b').textContent = b;
+            const da = a * 2;
+            const db = b * 2;
+            const total = da + db;
+
+            return [
+                { line: 7, stack: [`Головна програма: викликаємо sum_doubles(${a}, ${b})`], explain: `Починаємо з головної програми: передаємо числа ${a} та ${b} у функцію sum_doubles.`, out: '' },
+                { line: 3, stack: [`Головна програма (чекає...)`, `sum_doubles(a=${a}, b=${b})`], explain: `Зайшли у функцію sum_doubles. Вона має викликати іншу функцію — double.`, out: '' },
+                { line: 4, stack: [`Головна програма (чекає...)`, `sum_doubles(a=${a}, b=${b})`, `➔ викликає double(${a})`], explain: `Рядок d1 = double(a): ставимо sum_doubles на паузу і переходимо у функцію double(${a}).`, out: '' },
+                { line: 1, stack: [`Головна програма (чекає...)`, `sum_doubles (на паузі)`, `double(x=${a})`], explain: `Працює функція double: x = ${a}.`, out: '' },
+                { line: 2, stack: [`Головна програма (чекає...)`, `sum_doubles (на паузі)`, `double(x=${a}) ➔ повертає ${da}`], explain: `double(${a}) повертає ${da} назад у sum_doubles! Змінна d1 отримує значення ${da}.`, out: '' },
+                { line: 5, stack: [`Головна програма (чекає...)`, `sum_doubles(d1=${da}): викликає double(${b})`], explain: `Тепер рядок d2 = double(b): знову переходимо в double, але вже з числом ${b}.`, out: '' },
+                { line: 2, stack: [`Головна програма (чекає...)`, `sum_doubles (на паузі)`, `double(x=${b}) ➔ повертає ${db}`], explain: `double(${b}) обчислює ${b} * 2 = ${db} і повертає його у d2.`, out: '' },
+                { line: 6, stack: [`Головна програма (чекає...)`, `sum_doubles: d1=${da}, d2=${db} ➔ return ${total}`], explain: `У sum_doubles відомі обидва числа: ${da} + ${db} = ${total}. Повертаємо ${total} у головну програму!`, out: '' },
+                { line: 8, stack: [`Головна програма: res = ${total}`], explain: `Головна програма отримала результат ${total} і виводить його командою print(res).`, out: `${total}` }
+            ];
+        }
+
+        function renderDecompState(step) {
+            for (let i = 1; i <= 8; i++) {
+                document.getElementById(`dsim-l${i}`).classList.remove('sim-line-active');
+            }
+            if (!step) {
+                document.getElementById('dsim-stack').innerHTML = `<div class="bg-gray-100 p-2 rounded border border-gray-200 text-gray-500">Натисни «Наступний крок» або «Пройти все»...</div>`;
+                document.getElementById('dsim-explain').textContent = 'Тут з\'явиться пояснення кожного переходу між функціями.';
+                document.getElementById('dsim-out').textContent = '';
+                return;
+            }
+            document.getElementById(`dsim-l${step.line}`).classList.add('sim-line-active');
+            document.getElementById('dsim-stack').innerHTML = step.stack.map((item, idx) =>
+                `<div class="p-2 rounded border ${idx === step.stack.length - 1 ? 'bg-amber-100 border-amber-400 font-bold text-amber-950' : 'bg-gray-50 border-gray-200 text-gray-600'}">${item}</div>`
+            ).join('');
+            document.getElementById('dsim-explain').textContent = step.explain;
+            document.getElementById('dsim-out').textContent = step.out;
+        }
+
+        function resetDecompSim() {
+            dsimSteps = buildDecompSteps();
+            dsimIdx = 0;
+            renderDecompState(null);
+        }
+
+        function stepDecompSim() {
+            if (dsimSteps.length === 0) dsimSteps = buildDecompSteps();
+            if (dsimIdx < dsimSteps.length) {
+                renderDecompState(dsimSteps[dsimIdx]);
+                dsimIdx++;
+                if (dsimIdx === dsimSteps.length) completeTask('fn-sim-3', 4);
+            }
+        }
+
+        function runAllDecompSim() {
+            dsimSteps = buildDecompSteps();
+            dsimIdx = dsimSteps.length;
+            renderDecompState(dsimSteps[dsimSteps.length - 1]);
+            completeTask('fn-sim-3', 4);
+        }
+
+        // ================= SIMULATOR 5.1: Step-by-step Recursion =================
+        let rsimAllDown = [];
+        let rsimAllUp = [];
+        let rsimStepCount = 0;
+
+        function buildRecData() {
+            const fn = document.getElementById('rsim-fn').value;
+            let n = parseInt(document.getElementById('rsim-n').value) || 4;
+            n = Math.max(2, Math.min(5, n));
+            document.getElementById('rsim-n').value = n;
+
+            const codeEl = document.getElementById('rsim-code');
+            const down = [];
+            const up = [];
+
+            if (fn === 'sum') {
+                codeEl.textContent = `def sum_to(n):\n    if n == 1: return 1\n    return n + sum_to(n - 1)`;
+                for (let i = n; i > 1; i--) down.push(`sum_to(${i}) чекає ${i} + sum_to(${i - 1})`);
+                down.push(`sum_to(1) ➔ БАЗА! Повертає 1`);
+                let acc = 1;
+                up.push(`sum_to(1) = 1`);
+                for (let i = 2; i <= n; i++) {
+                    acc += i;
+                    up.push(`sum_to(${i}) = ${i} + ${acc - i} = <strong>${acc}</strong>`);
+                }
+            } else if (fn === 'fact') {
+                codeEl.textContent = `def fact(n):\n    if n <= 1: return 1\n    return n * fact(n - 1)`;
+                for (let i = n; i > 1; i--) down.push(`fact(${i}) чекає ${i} * fact(${i - 1})`);
+                down.push(`fact(1) ➔ БАЗА! Повертає 1`);
+                let acc = 1;
+                up.push(`fact(1) = 1`);
+                for (let i = 2; i <= n; i++) {
+                    const prev = acc;
+                    acc *= i;
+                    up.push(`fact(${i}) = ${i} * ${prev} = <strong>${acc}</strong>`);
+                }
+            } else {
+                codeEl.textContent = `def a(n):\n    if n == 1: return 2\n    return a(n - 1) + 3`;
+                for (let i = n; i > 1; i--) down.push(`a(${i}) чекає a(${i - 1}) + 3`);
+                down.push(`a(1) ➔ БАЗА! Повертає 2`);
+                let acc = 2;
+                up.push(`a(1) = 2`);
+                for (let i = 2; i <= n; i++) {
+                    const prev = acc;
+                    acc += 3;
+                    up.push(`a(${i}) = ${prev} + 3 = <strong>${acc}</strong>`);
+                }
+            }
+            rsimAllDown = down;
+            rsimAllUp = up;
+        }
+
+        function renderRecSim() {
+            const downShown = Math.min(rsimStepCount, rsimAllDown.length);
+            const upShown = Math.max(0, rsimStepCount - rsimAllDown.length);
+
+            const downEl = document.getElementById('rsim-down');
+            const upEl = document.getElementById('rsim-up');
+
+            if (downShown === 0) {
+                downEl.innerHTML = `<span class="text-gray-400">Натисни «Наступний крок»...</span>`;
+            } else {
+                downEl.innerHTML = rsimAllDown.slice(0, downShown).map((t, idx) =>
+                    `<div class="bg-white p-1.5 rounded border ${idx === rsimAllDown.length - 1 ? 'border-blue-500 font-bold' : 'border-blue-100'}" style="margin-left:${idx * 8}px">${t}</div>`
+                ).join('');
+            }
+
+            if (upShown === 0) {
+                upEl.innerHTML = `<span class="text-gray-400">Очікування базового випадку...</span>`;
+            } else {
+                upEl.innerHTML = rsimAllUp.slice(0, upShown).map((t, idx) =>
+                    `<div class="bg-white p-1.5 rounded border ${idx === rsimAllUp.length - 1 ? 'border-emerald-500 bg-emerald-50' : 'border-emerald-100'}">${t}</div>`
+                ).join('');
+            }
+        }
+
+        function resetRecSim() {
+            buildRecData();
+            rsimStepCount = 0;
+            renderRecSim();
+        }
+
+        function stepRecSim() {
+            if (rsimAllDown.length === 0) buildRecData();
+            const total = rsimAllDown.length + rsimAllUp.length;
+            if (rsimStepCount < total) {
+                rsimStepCount++;
+                renderRecSim();
+                if (rsimStepCount === total) completeTask('fn-sim-4', 4);
+            }
+        }
+
+        function runAllRecSim() {
+            buildRecData();
+            rsimStepCount = rsimAllDown.length + rsimAllUp.length;
+            renderRecSim();
+            completeTask('fn-sim-4', 4);
+        }
+
+        // ================= PYODIDE SETUP =================
+        async function initPyodideEnv() {
+            try {
+                pyodideInstance = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/' });
+                const wrapperCode = `
+import ast
+import builtins
+import json
+import sys
+
+def run_test_case(code, inputs_json):
+    inputs = json.loads(inputs_json)
+    outputs = []
+    input_idx = 0
+    line_steps = 0
+
+    def mock_input(prompt=""):
+        nonlocal input_idx
+        if input_idx >= len(inputs):
+            raise EOFError("Програма викликала input() більше разів, ніж передано рядків вводу.")
+        val = inputs[input_idx]
+        input_idx += 1
+        return str(val)
+
+    def mock_print(*args, sep=" ", end="\\n", **kwargs):
+        if len(outputs) >= 150:
+            raise RuntimeError("Програма вивела занадто багато рядків (понад 150).")
+        outputs.append(sep.join(map(str, args)))
+
+    def trace_lines(frame, event, arg):
+        nonlocal line_steps
+        if event == "line":
+            line_steps += 1
+            if line_steps > 6000:
+                raise RuntimeError("Перевищено ліміт кроків виконання (6000)!")
+        return trace_lines
+
+    orig_in, orig_out = builtins.input, builtins.print
+    error_str = ""
+    try:
+        builtins.input, builtins.print = mock_input, mock_print
+        sys.settrace(trace_lines)
+        exec(code, {})
+    except SyntaxError as e:
+        error_str = f"SyntaxError: ряд. {e.lineno}: {e.msg}"
+    except IndentationError as e:
+        error_str = f"IndentationError: ряд. {e.lineno}: {e.msg}"
+    except Exception as e:
+        error_str = f"{type(e).__name__}: {e}"
+    finally:
+        sys.settrace(None)
+        builtins.input, builtins.print = orig_in, orig_out
+
+    return json.dumps({"output": "\\n".join(outputs), "error": error_str})
+
+def run_fn_checks(code, checks_json, rules_json):
+    checks = json.loads(checks_json)
+    rules = json.loads(rules_json)
+    line_steps = 0
+
+    def trace_lines(frame, event, arg):
+        nonlocal line_steps
+        if event == "line":
+            line_steps += 1
+            if line_steps > 6000:
+                raise RuntimeError("Перевищено ліміт кроків виконання (6000)! Можливо, нескінченна рекурсія.")
+        return trace_lines
+
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return json.dumps({"ok": False, "error": f"SyntaxError: ряд. {e.lineno}: {e.msg}"})
+
+    fn_nodes = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+    for req_fn in rules.get("require_funcs", []):
+        if req_fn not in fn_nodes:
+            return json.dumps({"ok": False, "error": f"Не знайдено функцію def {req_fn}(...):"})
+
+    for caller, callee in rules.get("must_call", []):
+        if caller not in fn_nodes:
+            return json.dumps({"ok": False, "error": f"Не знайдено функцію {caller}."})
+        calls = [n.func.id for n in ast.walk(fn_nodes[caller]) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
+        if callee not in calls:
+            return json.dumps({"ok": False, "error": f"Усередині функції {caller} обов'язково потрібно викликати функцію {callee}(...)!"})
+
+    for no_loop_fn in rules.get("no_loops", []):
+        if no_loop_fn in fn_nodes:
+            has_loop = any(isinstance(n, (ast.For, ast.While)) for n in ast.walk(fn_nodes[no_loop_fn]))
+            if has_loop:
+                return json.dumps({"ok": False, "error": f"У функції {no_loop_fn} розв'яжи задачу через рекурсію (виклик самої себе), без циклів for/while!"})
+
+    for no_pow_fn in rules.get("no_pow", []):
+        if no_pow_fn in fn_nodes:
+            has_pow = any(isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow) for n in ast.walk(fn_nodes[no_pow_fn]))
+            if has_pow:
+                return json.dumps({"ok": False, "error": f"У функції {no_pow_fn} не використовуй оператор ** — обчисли степінь рекурсивно через множення!"})
+
+    orig_in, orig_out = builtins.input, builtins.print
+    ns = {}
+    try:
+        builtins.input = lambda prompt="": ""
+        builtins.print = lambda *args, **kwargs: None
+        sys.settrace(trace_lines)
+        exec(code, ns)
+        for expr, expected in checks:
+            actual = eval(expr, ns)
+            if actual != expected:
+                return json.dumps({
+                    "ok": False,
+                    "error": f"Для виклику {expr} очікувалося {expected!r}, але функція повернула {actual!r}. (Якщо повернуло None — перевір return!)"
+                })
+    except RecursionError:
+        return json.dumps({"ok": False, "error": "RecursionError: нескінченна рекурсія! Перевір базовий випадок (умову зупинки)."})
+    except Exception as e:
+        return json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"})
+    finally:
+        sys.settrace(None)
+        builtins.input, builtins.print = orig_in, orig_out
+
+    return json.dumps({"ok": True, "error": ""})
+`;
+                await pyodideInstance.runPythonAsync(wrapperCode);
+                document.getElementById('loading-overlay').style.display = 'none';
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading-overlay').innerHTML = `
+                    <div class="max-w-md p-6 bg-red-50 border border-red-200 rounded-xl text-red-800">
+                        <h3 class="font-bold text-lg mb-2">Не вдалося завантажити Python</h3>
+                        <p class="text-sm">Перевір підключення до інтернету та онови сторінку.</p>
+                    </div>`;
+            }
+        }
+
+        window.addEventListener('load', () => {
+            setParamSimMode('req');
+            resetDecompSim();
+            resetRecSim();
+            initPyodideEnv();
+        });
+
+        async function executePython(code, inputs = []) {
+            if (!pyodideInstance) return { error: 'Python ще завантажується...' };
+            pyodideInstance.globals.set('user_code_str', code);
+            pyodideInstance.globals.set('user_inputs_json', JSON.stringify(inputs));
+            try {
+                const raw = await pyodideInstance.runPythonAsync('run_test_case(user_code_str, user_inputs_json)');
+                return JSON.parse(raw);
+            } catch (e) {
+                return { error: e.message };
+            }
+        }
+
+        async function executeFunctionChecks(code, checks, rules = {}) {
+            if (!pyodideInstance) return { ok: false, error: 'Python ще завантажується...' };
+            pyodideInstance.globals.set('user_code_str', code);
+            pyodideInstance.globals.set('user_checks_json', JSON.stringify(checks));
+            pyodideInstance.globals.set('user_rules_json', JSON.stringify(rules));
+            try {
+                const raw = await pyodideInstance.runPythonAsync('run_fn_checks(user_code_str, user_checks_json, user_rules_json)');
+                return JSON.parse(raw);
+            } catch (e) {
+                return { ok: false, error: e.message };
+            }
+        }
+
+        function translateError(err) {
+            if (!err) return '';
+            if (err.includes('RecursionError')) {
+                return `❌ Перевищено ліміт рекурсії (${err})! Перевір базовий випадок (умову зупинки) та зменшення аргументу.`;
+            }
+            if (err.includes('IndentationError')) {
+                return `❌ Помилка відступів (${err})! Команди всередині def мають писатися з відступом у 4 пробіли.`;
+            }
+            if (err.includes('SyntaxError')) {
+                return `❌ Синтаксична помилка (${err}). Перевір двокрапку після def, дужки та порядок параметрів.`;
+            }
+            if (err.includes('NameError')) {
+                return `❌ Невідоме ім'я (${err}). Можливо, ти звертаєшся до локальної змінної за межами функції!`;
+            }
+            if (err.includes('TypeError')) {
+                return `❌ Помилка типу (${err}). Можливо, функція повернула None (замість return написано print) або передано не ту кількість аргументів.`;
+            }
+            return `❌ Помилка: ${err}`;
+        }
+
+        async function runCustomCode(editorId, outputId) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            const res = await executePython(code, []);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Програма виконалася без виводу)';
+            }
+        }
+
+        function showFeedback(id, isSuccess, htmlMsg) {
+            const el = document.getElementById(id);
+            el.innerHTML = htmlMsg;
+            el.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'border-red-300', 'bg-emerald-100', 'text-emerald-900', 'border-emerald-300', 'border');
+            el.classList.add('border');
+            if (isSuccess) {
+                el.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
+            } else {
+                el.classList.add('bg-red-100', 'text-red-800', 'border-red-300');
+            }
+        }
+
+        function completeTask(taskId, points) {
+            if (completedTasks.has(taskId)) return;
+            completedTasks.add(taskId);
+            score += points;
+
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('steps-counter').textContent = `${completedTasks.size}/${totalSteps}`;
+            const pct = Math.round((completedTasks.size / totalSteps) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            const scoreEl = document.getElementById('score-counter');
+            scoreEl.classList.add('success-anim');
+            setTimeout(() => scoreEl.classList.remove('success-anim'), 600);
+
+            const card = document.getElementById(`task-${taskId}`);
+            if (card) card.classList.add('task-done');
+
+            const badge = document.getElementById(`badge-${taskId}`);
+            if (badge) {
+                badge.textContent = `✅ Виконано (+${points} б.)`;
+                badge.className = 'text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm';
+            }
+
+            if (completedTasks.size === totalSteps) {
+                document.getElementById('completion-banner').classList.remove('hidden');
+            }
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 1 =================
+        function checkFnTrace1() {
+            const a = document.querySelector('input[name="ft1_a"]:checked')?.value;
+            const b = document.querySelector('input[name="ft1_b"]:checked')?.value;
+            const c = document.querySelector('input[name="ft1_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-fn-trace-1', false, '⚠️ Обери відповідь для кожного з трьох кодів.');
+
+            const errs = [];
+            if (a !== '10') errs.push('• <strong>Код А:</strong> <code>f(3) = 3 * 2 + 1 = 7</code>, <code>f(1) = 1 * 2 + 1 = 3</code>, разом <code>7 + 3 = 10</code>.');
+            if (b !== 'none') errs.push('• <strong>Код Б:</strong> функція без команди <code>return</code> завжди повертає <code>None</code>.');
+            if (c !== '7') errs.push('• <strong>Код В:</strong> <code>diff(10, 3)</code> обчислює <code>10 - 3 = 7</code>.');
+
+            if (errs.length) showFeedback('feedback-fn-trace-1', false, '<strong>Зверни увагу на розбір:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-fn-trace-1', true, '✅ Відмінно! Прості виклики функцій та return розібрано правильно.');
+                completeTask('fn-trace-1', 4);
+            }
+        }
+
+        async function checkFnBug1() {
+            const code = document.getElementById('fn-bug-1-editor').value;
+            const fnCheck = await executeFunctionChecks(code, [['add(4, 6)', 10], ['add(2, 3)', 5]], { require_funcs: ['add'] });
+            if (!fnCheck.ok) return showFeedback('feedback-fn-bug-1', false, translateError(fnCheck.error));
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-fn-bug-1', false, translateError(res.error));
+            if (res.output.trim() !== '15') {
+                return showFeedback('feedback-fn-bug-1', false, `❌ Програма має вивести число 15. Зараз виведено: ${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-fn-bug-1', true, '✅ Виправлено! Тепер <code>add</code> повертає результат через <code>return</code>.');
+            completeTask('fn-bug-1', 4);
+        }
+
+        async function checkFnPrac1() {
+            const code = document.getElementById('fn-prac-1-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['square(5)', 25],
+                ['square(10)', 100],
+                ['square(0)', 0],
+                ['square(-3)', 9]
+            ], { require_funcs: ['square'] });
+            if (!res.ok) return showFeedback('feedback-fn-prac-1', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-1', true, '✅ Браво! Перша власна функція <code>square(x)</code> працює!');
+            completeTask('fn-prac-1', 4);
+        }
+
+        async function checkFnPrac2() {
+            const code = document.getElementById('fn-prac-2-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['perimeter(3, 5)', 16],
+                ['perimeter(10, 4)', 28],
+                ['perimeter(1, 1)', 4]
+            ], { require_funcs: ['perimeter'] });
+            if (!res.ok) return showFeedback('feedback-fn-prac-2', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-2', true, '✅ Відмінно! Функція <code>perimeter(a, b)</code> пройшла всі тести.');
+            completeTask('fn-prac-2', 5);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 2 =================
+        function checkFnQuiz1() {
+            const q1 = document.querySelector('input[name="fq1_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="fq1_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="fq1_3"]:checked')?.value;
+            if (!q1 || !q2 || !q3) return showFeedback('feedback-fn-quiz-1', false, '⚠️ Дай відповідь на всі 3 запитання.');
+
+            const errs = [];
+            if (q1 !== '12_8') errs.push('• <strong>Питання 1:</strong> спершу <code>mult(4)</code> бере <code>b=3</code> (12), потім <code>mult(4, 2)</code> бере <code>b=2</code> (8).');
+            if (q2 !== 'good') errs.push('• <strong>Питання 2:</strong> необов’язкові параметри завжди пишуться ПІСЛЯ обов’язкових: <code>def f(a, b=5):</code>.');
+            if (q3 !== '3') errs.push('• <strong>Питання 3:</strong> <code>*nums</code> збирає 3 числа у набір, тому <code>len(nums)</code> повертає <code>3</code>.');
+
+            if (errs.length) showFeedback('feedback-fn-quiz-1', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-fn-quiz-1', true, '✅ Супер! Ти чудово розбираєшся у видах параметрів.');
+                completeTask('fn-quiz-1', 5);
+            }
+        }
+
+        async function checkFnBug2() {
+            const code = document.getElementById('fn-bug-2-editor').value;
+            const fnCheck = await executeFunctionChecks(code, [['price(100)', 90], ['price(100, 25)', 75]], { require_funcs: ['price'] });
+            if (!fnCheck.ok) return showFeedback('feedback-fn-bug-2', false, translateError(fnCheck.error));
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-fn-bug-2', false, translateError(res.error));
+            if (res.output.trim() !== '90') {
+                return showFeedback('feedback-fn-bug-2', false, `❌ Очікується вивід 90. Зараз: ${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-fn-bug-2', true, '✅ Виправлено! Обов’язковий параметр <code>cost</code> тепер стоїть перед <code>discount=10</code>.');
+            completeTask('fn-bug-2', 4);
+        }
+
+        async function checkFnPrac3() {
+            const code = document.getElementById('fn-prac-3-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['rect_area(5, 3)', 15],
+                ['rect_area(7)', 7],
+                ['rect_area(10, 4)', 40]
+            ], { require_funcs: ['rect_area'] });
+            if (!res.ok) return showFeedback('feedback-fn-prac-3', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-3', true, '✅ Молодець! Функція з параметром за замовчуванням <code>rect_area(a, b=1)</code> працює!');
+            completeTask('fn-prac-3', 4);
+        }
+
+        async function checkFnPrac4() {
+            const code = document.getElementById('fn-prac-4-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['delivery(350)', 60],
+                ['delivery(499)', 60],
+                ['delivery(500)', 0],
+                ['delivery(1200)', 0]
+            ], { require_funcs: ['delivery'] });
+            if (!res.ok) return showFeedback('feedback-fn-prac-4', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-4', true, '✅ Чудово! Функція з умовою <code>if</code> усередині успішно пройшла всі тести.');
+            completeTask('fn-prac-4', 4);
+        }
+
+        async function checkFnPrac5() {
+            const code = document.getElementById('fn-prac-5-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['count_positive(-2, 5, 0, 8, -1)', 2],
+                ['count_positive(1, 2, 3)', 3],
+                ['count_positive(-5, 0, -10)', 0],
+                ['count_positive()', 0]
+            ], { require_funcs: ['count_positive'] });
+            if (!res.ok) return showFeedback('feedback-fn-prac-5', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-5', true, '✅ Блискуче! Ти поєднав <code>*nums</code>, цикл <code>for</code> та умову <code>if</code> в одній функції.');
+            completeTask('fn-prac-5', 4);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 3 =================
+        function checkFnTrace2() {
+            const a = document.querySelector('input[name="ft2_a"]:checked')?.value;
+            const b = document.querySelector('input[name="ft2_b"]:checked')?.value;
+            const c = document.querySelector('input[name="ft2_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-fn-trace-2', false, '⚠️ Обери відповідь для всіх трьох кодів.');
+
+            const errs = [];
+            if (a !== '5') errs.push('• <strong>Код А:</strong> всередині функції створилася локальна змінна <code>a = 20</code>, а глобальна залишилася <code>5</code>.');
+            if (b !== '14') errs.push('• <strong>Код Б:</strong> функція читає глобальну змінну <code>k = 10</code> і повертає <code>4 + 10 = 14</code>.');
+            if (c !== 'err') errs.push('• <strong>Код В:</strong> змінна <code>res</code> локальна, тому зовні виникне <code>NameError</code>.');
+
+            if (errs.length) showFeedback('feedback-fn-trace-2', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-fn-trace-2', true, '✅ Точно! Ти чудово розумієш різницю між глобальними та локальними змінними.');
+                completeTask('fn-trace-2', 4);
+            }
+        }
+
+        async function checkFnBug3() {
+            const code = document.getElementById('fn-bug-3-editor').value;
+            const fnCheck = await executeFunctionChecks(code, [['calc(3, 4)', 10], ['calc(5, 1)', 11]], { require_funcs: ['calc'] });
+            if (!fnCheck.ok) return showFeedback('feedback-fn-bug-3', false, translateError(fnCheck.error));
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-fn-bug-3', false, translateError(res.error));
+            if (res.output.trim() !== '10') {
+                return showFeedback('feedback-fn-bug-3', false, `❌ Виведи результат виклику <code>calc(3, 4)</code> (число 10). Зараз: ${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-fn-bug-3', true, '✅ Виправлено! Локальну змінну повернули через <code>return</code> і вивели результат.');
+            completeTask('fn-bug-3', 3);
+        }
+
+        async function checkFnPrac6() {
+            const code = document.getElementById('fn-prac-6-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['add_bonus(50)', 60],
+                ['add_bonus(50, 25)', 75],
+                ['add_bonus(0, 15)', 15]
+            ], { require_funcs: ['add_bonus'] });
+            if (!res.ok) return showFeedback('feedback-fn-prac-6', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-6', true, '✅ Чудово! Передача значення через параметр і повернення через <code>return</code> — найкраща практика.');
+            completeTask('fn-prac-6', 4);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 4 =================
+        function checkFnTrace3() {
+            const a = document.querySelector('input[name="ft3_a"]:checked')?.value;
+            const b = document.querySelector('input[name="ft3_b"]:checked')?.value;
+            const c = document.querySelector('input[name="ft3_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-fn-trace-3', false, '⚠️ Обери відповідь для всіх трьох завдань.');
+
+            const errs = [];
+            if (a !== '10') errs.push('• <strong>Завдання 1:</strong> спочатку виконується <code>add1(4)</code> і повертає <code>5</code>, а потім <code>5 * 2 = 10</code>.');
+            if (b !== '12') errs.push('• <strong>Завдання 2:</strong> <code>max2(7, 12)</code> дає <code>12</code>, а <code>max2(12, 5)</code> теж дає <code>12</code>.');
+            if (c !== '26') errs.push('• <strong>Завдання 3:</strong> <code>area(2, 3) = 6</code>, <code>area(4, 5) = 20</code>, разом <code>26</code>.');
+
+            if (errs.length) showFeedback('feedback-fn-trace-3', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-fn-trace-3', true, '✅ Супер! Ти легко відстежуєш переходи між функціями.');
+                completeTask('fn-trace-3', 5);
+            }
+        }
+
+        async function checkFnPrac7() {
+            const code = document.getElementById('fn-prac-7-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['calc_discount(100)', 10],
+                ['calc_discount(200, 25)', 50],
+                ['final_price(100)', 90],
+                ['final_price(200, 25)', 150]
+            ], {
+                require_funcs: ['calc_discount', 'final_price'],
+                must_call: [['final_price', 'calc_discount']]
+            });
+            if (!res.ok) return showFeedback('feedback-fn-prac-7', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-7', true, '✅ Відмінно! Функція <code>final_price</code> успішно використовує <code>calc_discount</code>.');
+            completeTask('fn-prac-7', 5);
+        }
+
+        async function checkFnPrac8() {
+            const code = document.getElementById('fn-prac-8-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['is_even(4)', true],
+                ['is_even(7)', false],
+                ['count_evens(3, 4, 7, 10, 12)', 3],
+                ['count_evens(1, 5, 9)', 0],
+                ['count_evens()', 0]
+            ], {
+                require_funcs: ['is_even', 'count_evens'],
+                must_call: [['count_evens', 'is_even']]
+            });
+            if (!res.ok) return showFeedback('feedback-fn-prac-8', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-8', true, '✅ Чудова декомпозиція! Функція <code>count_evens</code> успішно спирається на <code>is_even</code>.');
+            completeTask('fn-prac-8', 6);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 5 =================
+        function checkFnTrace4() {
+            const a = document.querySelector('input[name="ft4_a"]:checked')?.value;
+            const b = document.querySelector('input[name="ft4_b"]:checked')?.value;
+            const c = document.querySelector('input[name="ft4_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-fn-trace-4', false, '⚠️ Обери відповідь для всіх трьох завдань.');
+
+            const errs = [];
+            if (a !== '11') errs.push('• <strong>Завдання 1:</strong> <code>a(1)=2</code>, <code>a(2)=5</code>, <code>a(3)=8</code>, <code>a(4)=11</code>.');
+            if (b !== '24') errs.push('• <strong>Завдання 2:</strong> <code>p(4) = 4 * 3 * 2 * 1 = 24</code>.');
+            if (c !== '3_2_1') errs.push('• <strong>Завдання 3:</strong> спочатку виконується <code>print(n)</code>, а потім <code>show(n - 1)</code>, тому вивід: <code>3, 2, 1</code>.');
+
+            if (errs.length) showFeedback('feedback-fn-trace-4', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-fn-trace-4', true, '✅ Правильно! Рекурентні кроки розібрано без жодної помилки.');
+                completeTask('fn-trace-4', 5);
+            }
+        }
+
+        function checkFnQuiz2() {
+            const q1 = document.querySelector('input[name="fq2_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="fq2_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="fq2_3"]:checked')?.value;
+            if (!q1 || !q2 || !q3) return showFeedback('feedback-fn-quiz-2', false, '⚠️ Дай відповідь на всі 3 питання бліц-тесту.');
+
+            const errs = [];
+            if (q1 !== 'rec_err') errs.push('• <strong>Питання 1:</strong> без базового випадку виклики не зупиняться, і виникне <code>RecursionError</code>.');
+            if (q2 !== '20') errs.push('• <strong>Питання 2:</strong> <code>b(1)=5</code>, <code>b(2)=10</code>, <code>b(3)=20</code>.');
+            if (q3 !== 'minus1') errs.push('• <strong>Питання 3:</strong> щоб дійти до бази <code>n == 1</code>, аргумент зменшують: <code>f(n - 1)</code>.');
+
+            if (errs.length) showFeedback('feedback-fn-quiz-2', false, '<strong>Перевір пояснення:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-fn-quiz-2', true, '✅ Бездоганно! Основи рекурсії засвоєно.');
+                completeTask('fn-quiz-2', 3);
+            }
+        }
+
+        async function checkFnPrac9() {
+            const code = document.getElementById('fn-prac-9-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['sum_to(1)', 1],
+                ['sum_to(4)', 10],
+                ['sum_to(5)', 15],
+                ['sum_to(6)', 21]
+            ], {
+                require_funcs: ['sum_to'],
+                must_call: [['sum_to', 'sum_to']],
+                no_loops: ['sum_to']
+            });
+            if (!res.ok) return showFeedback('feedback-fn-prac-9', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-9', true, '✅ Браво! Рекурсивна функція <code>sum_to(n)</code> працює бездоганно.');
+            completeTask('fn-prac-9', 4);
+        }
+
+        async function checkFnPrac10() {
+            const code = document.getElementById('fn-prac-10-editor').value;
+            const res = await executeFunctionChecks(code, [
+                ['power_rec(2, 0)', 1],
+                ['power_rec(2, 4)', 16],
+                ['power_rec(3, 3)', 27],
+                ['power_rec(5, 1)', 5]
+            ], {
+                require_funcs: ['power_rec'],
+                must_call: [['power_rec', 'power_rec']],
+                no_loops: ['power_rec'],
+                no_pow: ['power_rec']
+            });
+            if (!res.ok) return showFeedback('feedback-fn-prac-10', false, translateError(res.error));
+            showFeedback('feedback-fn-prac-10', true, '✅ Вітаємо! Рекурентна функція <code>power_rec(a, n)</code> успішно пройдена!');
+            completeTask('fn-prac-10', 4);
+        }
+    </script>
+</body>
+</html>

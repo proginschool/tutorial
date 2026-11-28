@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний урок: Словники (Dictionary) у Python</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .section-block, .task-block {
+            transition: all 0.3s ease;
+        }
+        .task-done {
+            border-color: #10b981 !important;
+            background-color: #f0fdf4 !important;
+        }
+        .editor-container {
+            position: relative;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            border: 2px solid #374151;
+        }
+        .editor-container:focus-within {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+        .code-highlight, .code-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0.875rem 1rem;
+            margin: 0;
+            border: none;
+            font-size: 0.875rem;
+            line-height: 1.55;
+            white-space: pre;
+            overflow: auto;
+            tab-size: 4;
+        }
+        .code-input {
+            color: transparent;
+            background: transparent;
+            caret-color: #ffffff;
+            z-index: 10;
+            resize: none;
+            outline: none;
+        }
+        .code-highlight {
+            color: #d4d4d4;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hl-keyword { color: #c586c0; font-weight: 700; }
+        .hl-function { color: #dcdcaa; }
+        .hl-string { color: #ce9178; }
+        .hl-number { color: #b5cea8; }
+        .hl-comment { color: #6a9955; font-style: italic; }
+        .hl-bool { color: #569cd6; font-weight: 700; }
+
+        .success-anim {
+            animation: bounce-success 0.5s ease;
+            color: #059669;
+            font-weight: 800;
+        }
+        @keyframes bounce-success {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #7c3aed;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-md w-full px-4 py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <a href="index.html" class="font-semibold text-sm sm:text-base text-violet-700 hover:text-violet-900 flex items-center gap-1">
+                    <span>←</span> <span>Головне меню</span>
+                </a>
+                <span class="text-gray-300">|</span>
+                <a href="functions.html" class="text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">
+                    ← Функції
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 max-w-xs sm:max-w-sm">
+                <span class="font-bold text-xs sm:text-sm text-gray-600 hidden md:inline">Прогрес:</span>
+                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden" role="progressbar" aria-label="Прогрес уроку" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="progress-bar" class="bg-gradient-to-r from-violet-600 to-purple-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="steps-counter" class="text-xs font-bold text-gray-500 whitespace-nowrap">0/24</span>
+            </div>
+
+            <div class="font-bold text-sm sm:text-base text-violet-800 bg-violet-100 border border-violet-200 px-3 py-1.5 rounded-lg whitespace-nowrap shadow-inner">
+                Бали: <span id="score-counter">0</span>/100
+            </div>
+        </div>
+    </header>
+
+    <!-- Pyodide Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/95 z-[60] flex flex-col items-center justify-center px-5 text-center">
+        <div class="loader mb-4"></div>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Завантаження інтерактивного середовища Python...</h2>
+        <p class="text-sm text-gray-500 mt-2 max-w-md">Готуємо інтерпретатор Pyodide прямо у браузері. Зазвичай це займає 2–5 секунд.</p>
+    </div>
+
+    <main class="max-w-5xl mx-auto mt-8 px-4 space-y-10">
+
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Словники (<code>dict</code>) у Python 📖</h1>
+            <p class="text-lg text-gray-600">Покроковий курс (10 клас): пари «ключ — значення», отримання й оновлення даних, перебір у циклі <code>for</code> та вкладені структури</p>
+        </div>
+
+        <!-- =====================================================================
+             РОЗДІЛ 1: НАВІЩО ПОТРІБНІ СЛОВНИКИ ТА ЯК ОТРИМАТИ ЗНАЧЕННЯ
+             ===================================================================== -->
+        <section id="part-1" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-violet-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-violet-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">1</span>
+                    <span>Навіщо потрібні словники та як отримувати значення</span>
+                </h2>
+                <span class="text-xs font-bold text-violet-800 bg-violet-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-violet-50 p-5 rounded-xl border border-violet-200">
+                        <h3 class="font-bold text-violet-950 text-lg mb-2">🧠 Чому списків недостатньо і навіщо потрібен словник (<code>dict</code>)?</h3>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            У звичайному списку <code>[11, 9, 12]</code> ми звертаємося до даних за <strong>номером-індексом</strong>: <code>a[0]</code>, <code>a[1]</code>. Але якщо в журналі 30 учнів або 50 товарів, неможливо запам'ятати, хто під яким номером стоїть!
+                        </p>
+                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed mb-3">
+                            <strong>Словник (<code>dict</code>)</strong> зберігає дані у фігурних дужках <code>{ }</code> парами <strong>«ключ: значення»</strong>. Це як телефонна книга або прайс-лист: ви шукаєте не за номером вагона, а прямо за <strong>зрозумілим ключем</strong> (іменем чи назвою товару)!
+                        </p>
+                        <ul class="list-disc pl-5 text-xs sm:text-sm text-gray-700 space-y-1">
+                            <li><strong>Ключі унікальні:</strong> двох однакових ключів у словнику бути не може.</li>
+                            <li><strong>Пряме отримання:</strong> <code>d[ключ]</code> — повертає значення, але дасть помилку <code>KeyError</code>, якщо ключа немає.</li>
+                            <li><strong>Безпечне отримання:</strong> <code>d.get(ключ, 0)</code> — повертає значення, а якщо ключа немає — поверне запасне значення (тут <code>0</code>) без помилки!</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-[#1e1e1e] text-[#d4d4d4] p-5 rounded-xl shadow-md font-mono text-xs sm:text-sm space-y-2 border-2 border-gray-700">
+                    <div class="text-xs text-gray-400 font-sans uppercase tracking-wider mb-2 flex justify-between">
+                        <span>Список vs Словник</span>
+                        <span class="text-violet-400">Python 3</span>
+                    </div>
+                    <div class="leading-relaxed">
+                        <div class="text-gray-400"># Список — пошук за індексом:</div>
+                        <div>marks = [<span class="hl-number">11</span>, <span class="hl-number">9</span>, <span class="hl-number">12</span>]</div>
+                        <div><span class="hl-function">print</span>(marks[<span class="hl-number">1</span>]) <span class="hl-comment"># 9 (але чия це оцінка?)</span></div>
+                        <div class="mt-3 text-gray-400"># Словник — пошук за ключем:</div>
+                        <div>grades = {<span class="hl-string">"Оля"</span>: <span class="hl-number">11</span>, <span class="hl-string">"Іван"</span>: <span class="hl-number">9</span>, <span class="hl-string">"Аня"</span>: <span class="hl-number">12</span>}</div>
+                        <div><span class="hl-function">print</span>(grades[<span class="hl-string">"Іван"</span>]) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-comment"># 9 (одразу зрозуміло!)</span></div>
+                        <div><span class="hl-function">print</span>(grades.<span class="hl-function">get</span>(<span class="hl-string">"Макс"</span>, <span class="hl-number">0</span>)) <span class="hl-comment"># 0 (бо Макса немає)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ДЕМОНСТРАЦІЯ 1.1: d[key] vs d.get(key) та KeyError (3 бали) -->
+            <div id="task-d-demo-1" class="task-block bg-amber-50/70 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">⚖️ Демонстрація 1.1. Пошук за ключем: <code>d[key]</code> проти <code>d.get(key, 0)</code></h3>
+                    <span id="badge-d-demo-1" class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">3 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Маємо словник <code>grades = {"Оля": 11, "Іван": 9, "Аня": 12}</code>. Обери ім'я учня та протестуй обидва способи отримання оцінки (особливо зверни увагу на <code>"Тарас"</code>, якого в словнику немає!).
+                </p>
+
+                <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                    <span class="font-bold text-gray-700">Кого шукаємо:</span>
+                    <button onclick="setDemoKey('Оля')" id="dd1-btn-Оля" class="px-3 py-1.5 rounded-lg font-mono font-bold bg-violet-600 text-white transition">"Оля"</button>
+                    <button onclick="setDemoKey('Іван')" id="dd1-btn-Іван" class="px-3 py-1.5 rounded-lg font-mono font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition">"Іван"</button>
+                    <button onclick="setDemoKey('Тарас')" id="dd1-btn-Тарас" class="px-3 py-1.5 rounded-lg font-mono font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition">"Тарас" (немає!)</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button onclick="runDemoLookup('bracket')" class="bg-white hover:bg-rose-50 border-2 border-rose-200 p-3 rounded-xl text-left transition">
+                        <div class="text-xs font-bold text-rose-700 uppercase">Спосіб 1: Квадратні дужки</div>
+                        <div class="font-mono text-sm font-bold text-gray-900 mt-1">grades[<span class="dd1-key-lbl">"Оля"</span>]</div>
+                    </button>
+                    <button onclick="runDemoLookup('get')" class="bg-white hover:bg-emerald-50 border-2 border-emerald-200 p-3 rounded-xl text-left transition">
+                        <div class="text-xs font-bold text-emerald-700 uppercase">Спосіб 2: Безпечний метод .get()</div>
+                        <div class="font-mono text-sm font-bold text-gray-900 mt-1">grades.get(<span class="dd1-key-lbl">"Оля"</span>, 0)</div>
+                    </button>
+                </div>
+
+                <div id="dd1-output" class="bg-gray-900 text-gray-200 font-mono text-xs sm:text-sm p-3.5 rounded-lg">
+                    Натисни на один із двох способів вище, щоб перевірити результат...
+                </div>
+            </div>
+
+            <!-- ВПРАВА 1.2: Тренажер читання словника (4 бали) -->
+            <div id="task-d-trace-1" class="task-block bg-blue-50/50 p-5 rounded-xl border-2 border-blue-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-blue-950">🕵️ Вправа 1.2. Тренажер: отримання значень зі словника</h3>
+                    <span id="badge-d-trace-1" class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-blue-700 uppercase mb-2">Код А: Сума двох значень</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>d = {"a": 10, "b": 25}
+print(d["a"] + d["b"])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе програма?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_a" value="ab"> <code>"ab"</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_a" value="35"> <code>35</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_a" value="2"> <code>2</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-purple-700 uppercase mb-2">Код Б: Метод .get()</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>shop = {"pen": 15, "book": 80}
+print(shop.get("bag", 0))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що з'явиться на екрані?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_b" value="err"> Помилка <code>KeyError</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_b" value="0"> <code>0</code> (ключ не знайдено, береться запасне значення)</label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_b" value="95"> <code>95</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                        <div class="text-xs font-bold text-emerald-700 uppercase mb-2">Код В: Неіснуючий ключ</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>pets = {"dog": 3, "cat": 2}
+print(pets["fox"])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що відбудеться при запуску?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_c" value="0"> Виведе <code>0</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_c" value="none"> Виведе <code>None</code></label>
+                            <label class="block p-1.5 rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="dt1_c" value="err"> Виникне помилка <code>KeyError</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkDTrace1()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-d-trace-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 1.3: Баг №1 (4 бали) -->
+            <div id="task-d-bug-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 1.3. Баг №1: Пошук за індексом <code>[0]</code> та <code>KeyError</code></h3>
+                    <span id="badge-d-bug-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Програма має вивести ціну яблука (<code>20</code>) та ціну хліба (якого немає, тому <code>0</code>). Але учень звернувся до словника за числовим індексом <code>prices[0]</code> (як у списку!) і без <code>.get()</code> для <code>"bread"</code>. Виправ обидва рядки <code>print</code>!
+                </p>
+                <div class="editor-container" style="height: 125px;">
+                    <pre id="d-bug-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-bug-1-editor" class="code-input font-mono" spellcheck="false">prices = {"apple": 20, "milk": 35}
+print(prices[0])
+print(prices["bread"])</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('d-bug-1-editor', 'd-bug-1-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkDBug1()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('d-bug-1-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="d-bug-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-bug-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 1.4 та 1.5 -->
+            <div id="task-d-prac-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 1 · Пошук у словнику</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 1.4. Ціна товару за назвою</h3>
+                    </div>
+                    <span id="badge-d-prac-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Є словник цін <code>prices</code> та введений користувачем рядок <code>item = input()</code>. Виведи ціну цього товару, а якщо товару немає у словнику — виведи <code>0</code> (скористайся <code>prices.get(item, 0)</code>).
+                </p>
+                <div class="editor-container" style="height: 135px;">
+                    <pre id="d-prac-1-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-1-editor" class="code-input font-mono" spellcheck="false">prices = {"apple": 20, "banana": 35, "tea": 50}
+item = input()
+# Виведи ціну товару або 0, якщо його немає:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac1()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (ввід):</span>
+                        <input id="d-prac-1-inp" type="text" value="banana" class="w-32 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-1-editor', 'd-prac-1-out', 'd-prac-1-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-1-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <div id="task-d-prac-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded">🟢 Рівень 2 · Два запити</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 1.5. Сума двох замовлень із меню</h3>
+                    </div>
+                    <span id="badge-d-prac-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">5 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Є меню кафе <code>menu = {"pizza": 180, "cola": 40, "salad": 95, "tea": 30}</code>. Зчитано дві страви <code>a</code> і <code>b</code>. Обчисли та виведи їхню сумарну вартість (якщо якоїсь страви немає в меню, її ціна <code>0</code>).
+                </p>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="d-prac-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-2-editor" class="code-input font-mono" spellcheck="false">menu = {"pizza": 180, "cola": 40, "salad": 95, "tea": 30}
+a = input()
+b = input()
+# Виведи сумарну вартість страв a та b:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac2()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (рядки через <code>|</code>):</span>
+                        <input id="d-prac-2-inp" type="text" value="pizza | tea" class="w-36 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-2-editor', 'd-prac-2-out', 'd-prac-2-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 2: ДОДАВАННЯ НОВОГО КЛЮЧА, ЗАМІНА ЗНАЧЕННЯ ТА ВИДАЛЕННЯ
+             ===================================================================== -->
+        <section id="part-2" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-indigo-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-indigo-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">2</span>
+                    <span>Заміна значення, створення нового ключа, <code>in</code> та <code>pop()</code></span>
+                </h2>
+                <span class="text-xs font-bold text-indigo-800 bg-indigo-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded">1. Заміна і додавання: d[k] = v</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>d = {"pen": 10, "book": 80}
+d["pen"] = 12   # Заміна (ключ вже був)
+d["bag"] = 450  # Новий ключ (не було)</code></pre>
+                    <p class="text-xs text-gray-700">Запис однаковий! Якщо ключ вже є — його значення <strong>замінюється</strong>, якщо немає — <strong>створюється нова пара</strong>.</p>
+                </div>
+
+                <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-purple-800 bg-purple-100 px-2 py-0.5 rounded">2. Перевірка ключа: key in d</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>if "pen" in d:
+    d["pen"] += 5
+else:
+    d["pen"] = 5</code></pre>
+                    <p class="text-xs text-gray-700">Оператор <code>in</code> завжди перевіряє, чи є таке ім'я серед <strong>ключів</strong> словника (не серед значень!).</p>
+                </div>
+
+                <div class="bg-rose-50 p-4 rounded-xl border border-rose-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-rose-800 bg-rose-100 px-2 py-0.5 rounded">3. Видалення: pop(key)</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>d = {"a": 1, "b": 2}
+d.pop("a") # видалить ключ "a"
+# стане {"b": 2}</code></pre>
+                    <p class="text-xs text-gray-700">Метод <code>d.pop(key)</code> видаляє пару за ключем (якщо ключа немає, без другого аргументу дасть <code>KeyError</code>).</p>
+                </div>
+            </div>
+
+            <!-- СИМУЛЯТОР 2.1: Живий конструктор словника (4 бали) -->
+            <div id="task-d-sim-1" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🎛 Вправа 2.1. Живий конструктор словника (створити / замінити / видалити)</h3>
+                    <span id="badge-d-sim-1" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Введи будь-який ключ (наприклад <code>"pen"</code> чи <code>"ruler"</code>) та числове значення, і подивись, коли Python <strong>замінює</strong> старий ключ, а коли <strong>створює новий</strong>!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <div class="md:col-span-5 bg-white p-4 rounded-xl border border-gray-200 space-y-3">
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <label class="font-semibold text-gray-700">
+                                Ключ (<code>key</code>):
+                                <input id="dsim1-key" type="text" value="ruler" class="w-full border border-gray-300 rounded px-2 py-1.5 font-mono mt-1">
+                            </label>
+                            <label class="font-semibold text-gray-700">
+                                Значення (<code>val</code>):
+                                <input id="dsim1-val" type="number" value="25" class="w-full border border-gray-300 rounded px-2 py-1.5 font-mono mt-1">
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                            <button onclick="runDictSim1('set')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3 rounded-lg transition">✏️ d[key] = val</button>
+                            <button onclick="runDictSim1('get')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-lg transition">🔍 d.get(key, 0)</button>
+                            <button onclick="runDictSim1('in')" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-3 rounded-lg transition">❓ key in d</button>
+                            <button onclick="runDictSim1('pop')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-3 rounded-lg transition">🗑 d.pop(key)</button>
+                        </div>
+                        <button onclick="runDictSim1('reset')" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-1.5 rounded-lg text-xs transition">↺ Скинути словник</button>
+                    </div>
+
+                    <div class="md:col-span-7 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl flex flex-col justify-between font-mono">
+                        <div>
+                            <div class="flex justify-between text-xs text-gray-400 font-sans uppercase mb-2">
+                                <span>Поточний словник <code>d</code>:</span>
+                                <span>len(d) = <strong id="dsim1-len" class="text-white">3</strong></span>
+                            </div>
+                            <div id="dsim1-view" class="flex flex-wrap gap-2 py-1"></div>
+                        </div>
+                        <div id="dsim1-log" class="text-xs bg-black/40 text-amber-300 p-2.5 rounded border border-gray-700 mt-3">
+                            Натисни будь-яку операцію зліва...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 2.2: Тренажер аналізу коду (4 бали) -->
+            <div id="task-d-trace-2" class="task-block bg-indigo-50/50 p-5 rounded-xl border-2 border-indigo-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-indigo-950">🧩 Вправа 2.2. Тренажер: додавання, заміна та оператор <code>in</code></h3>
+                    <span id="badge-d-trace-2" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">Код А: Заміна і новий ключ</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>d = {"a": 1, "b": 2}
+d["a"] = 10
+d["c"] = 3
+print(len(d), d["a"])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе програма?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_a" value="4_10"> <code>4 10</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_a" value="3_10"> <code>3 10</code> (бо "a" замінився, а "c" додався)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_a" value="3_1"> <code>3 1</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">Код Б: Збільшення значення</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>score = {"ivan": 5}
+score["ivan"] += 3
+print(score["ivan"])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведеться?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_b" value="3"> <code>3</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_b" value="8"> <code>8</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_b" value="err"> Помилка</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-700 uppercase mb-2">Код В: Оператор in</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>d = {"x": 100}
+print(100 in d, "x" in d)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що надрукує цей код?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_c" value="T_T"> <code>True True</code></label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_c" value="F_T"> <code>False True</code> (<code>in</code> шукає лише по ключах)</label>
+                            <label class="block p-1.5 rounded hover:bg-indigo-50 cursor-pointer"><input type="radio" name="dt2_c" value="T_F"> <code>True False</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkDTrace2()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-d-trace-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 2.3: Баг №2 (4 бали) -->
+            <div id="task-d-bug-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 2.3. Баг №2: <code>stock["orange"] += 1</code> для нового ключа</h3>
+                    <span id="badge-d-bug-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Команда <code>stock["orange"] += 1</code> падає з <code>KeyError</code>, бо ключа <code>"orange"</code> ще немає! Виправ код так, щоб при відсутності ключа він створювався зі значенням <code>1</code> (наприклад: <code>stock["orange"] = stock.get("orange", 0) + 1</code> або через <code>if "orange" in stock:</code>) і програма вивела <code>1</code>.
+                </p>
+                <div class="editor-container" style="height: 125px;">
+                    <pre id="d-bug-2-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-bug-2-editor" class="code-input font-mono" spellcheck="false">stock = {"apple": 5}
+stock["orange"] += 1
+print(stock["orange"])</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('d-bug-2-editor', 'd-bug-2-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkDBug2()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('d-bug-2-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="d-bug-2-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-bug-2" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 2.4 та 2.5 -->
+            <div id="task-d-prac-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-indigo-100 text-indigo-900 px-2.5 py-1 rounded">🟡 Рівень 1 · Оновлення профілю</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 2.4. Замінити рівень та додати місто</h3>
+                    </div>
+                    <span id="badge-d-prac-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано профіль <code>user = {"name": "Олег", "level": 1}</code> і зчитано рядок <code>city = input()</code>.<br>
+                    1) Збільш значення ключа <code>"level"</code> на <code>1</code>.<br>
+                    2) Додай новий ключ <code>"city"</code> зі значенням <code>city</code>.<br>
+                    3) Виведи словник <code>print(user)</code>.
+                </p>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="d-prac-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-3-editor" class="code-input font-mono" spellcheck="false">user = {"name": "Олег", "level": 1}
+city = input()
+# Збільш "level" на 1, додай "city" та виведи print(user):
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac3()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (місто):</span>
+                        <input id="d-prac-3-inp" type="text" value="Київ" class="w-28 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-3-editor', 'd-prac-3-out', 'd-prac-3-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <div id="task-d-prac-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 2 · Склад товарів</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 2.5. Поповнення складу (створити або додати)</h3>
+                    </div>
+                    <span id="badge-d-prac-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Є словник <code>stock = {"pen": 5, "book": 2}</code>. Зчитано назву товару <code>name = input()</code> та кількість <code>cnt = int(input())</code>. Якщо товар вже є у <code>stock</code> — збільш його кількість на <code>cnt</code>; інакше — створи новий ключ зі значенням <code>cnt</code>. Виведи <code>print(stock[name])</code>.
+                </p>
+                <div class="editor-container" style="height: 170px;">
+                    <pre id="d-prac-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-4-editor" class="code-input font-mono" spellcheck="false">stock = {"pen": 5, "book": 2}
+name = input()
+cnt = int(input())
+# Онови або додай ключ name у stock та виведи print(stock[name]):
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac4()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (через <code>|</code>):</span>
+                        <input id="d-prac-4-inp" type="text" value="pen | 4" class="w-32 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-4-editor', 'd-prac-4-out', 'd-prac-4-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 3: ПРОХІД ПО СЛОВНИКУ В ЦИКЛІ FOR
+             ===================================================================== -->
+        <section id="part-3" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-teal-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-teal-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">3</span>
+                    <span>Перебір словника через цикл <code>for</code></span>
+                </h2>
+                <span class="text-xs font-bold text-teal-800 bg-teal-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія 3 способів перебору -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-teal-50 p-4 rounded-xl border border-teal-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-teal-800 bg-teal-100 px-2 py-0.5 rounded">1. За ключами: for k in d:</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>for k in d:
+    print(k, d[k])</code></pre>
+                    <p class="text-xs text-gray-700">Змінна <code>k</code> по черзі приймає кожен <strong>ключ</strong>, а значення ми беремо через <code>d[k]</code>.</p>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-blue-800 bg-blue-100 px-2 py-0.5 rounded">2. За значеннями: .values()</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>for v in d.values():
+    total += v</code></pre>
+                    <p class="text-xs text-gray-700">Коли ключі не потрібні (наприклад, треба знайти суму всіх цін чи оцінок) — використовуємо <code>d.values()</code>.</p>
+                </div>
+
+                <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 space-y-2">
+                    <span class="text-xs font-extrabold uppercase text-purple-800 bg-purple-100 px-2 py-0.5 rounded">3. Пари одразу: .items()</span>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-2.5 rounded-lg"><code>for k, v in d.items():
+    if v &gt;= 10:
+        print(k)</code></pre>
+                    <p class="text-xs text-gray-700">Найзручніший спосіб! У <code>k</code> одразу потрапляє ключ, а в <code>v</code> — відповідне значення.</p>
+                </div>
+            </div>
+
+            <!-- СИМУЛЯТОР 3.1: Покроковий мікроскоп циклу for по словнику (4 бали) -->
+            <div id="task-d-sim-2" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🔬 Вправа 3.1. Симулятор: як цикл <code>for</code> проходить по словнику</h3>
+                    <span id="badge-d-sim-2" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Маємо словник <code>scores = {"Оля": 10, "Іван": 12, "Аня": 9}</code>. Обери спосіб перебору та проклацай кроки!
+                </p>
+
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setForSimMode('keys')" id="fsim-btn-keys" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white transition">1. for k in scores:</button>
+                    <button onclick="setForSimMode('values')" id="fsim-btn-values" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-700 transition">2. for v in scores.values():</button>
+                    <button onclick="setForSimMode('items')" id="fsim-btn-items" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-700 transition">3. for k, v in scores.items():</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <div class="md:col-span-5 bg-[#1e1e1e] text-gray-200 p-4 rounded-xl font-mono text-xs sm:text-sm flex flex-col justify-between space-y-3">
+                        <pre id="fsim-code" class="leading-relaxed"></pre>
+                        <div class="flex flex-wrap gap-2 font-sans">
+                            <button onclick="stepForSim()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">⏭ 1 крок</button>
+                            <button onclick="runAllForSim()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm transition">▶ Пройти все</button>
+                            <button onclick="resetForSim()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-1.5 px-3 rounded text-xs sm:text-sm transition">↺ Спочатку</button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 bg-white p-4 rounded-xl border border-gray-200 flex flex-col justify-between space-y-3">
+                        <div id="fsim-cards" class="grid grid-cols-3 gap-2 text-center font-mono text-xs"></div>
+                        <div id="fsim-explain" class="bg-teal-50 border border-teal-200 text-teal-950 rounded-lg p-2.5 text-xs sm:text-sm font-medium">
+                            Натисни «1 крок», щоб почати перебір словника...
+                        </div>
+                        <pre id="fsim-out" class="bg-gray-900 text-green-400 font-mono text-xs p-2.5 rounded-lg min-h-[48px] whitespace-pre-wrap"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 3.2: Тренажер аналізу циклів по словнику (4 бали) -->
+            <div id="task-d-trace-3" class="task-block bg-teal-50/50 p-5 rounded-xl border-2 border-teal-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-teal-950">🧩 Вправа 3.2. Тренажер: що робить цикл по словнику?</h3>
+                    <span id="badge-d-trace-3" class="text-xs font-bold bg-teal-100 text-teal-800 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-teal-200">
+                        <div class="text-xs font-bold text-teal-700 uppercase mb-2">1. Сума значень</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>d = {"a": 2, "b": 4, "c": 6}
+s = 0
+for v in d.values():
+    s += v
+print(s)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведеться?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_a" value="3"> <code>3</code></label>
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_a" value="12"> <code>12</code> (сума 2 + 4 + 6)</label>
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_a" value="6"> <code>6</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-teal-200">
+                        <div class="text-xs font-bold text-teal-700 uppercase mb-2">2. Фільтрація оцінок</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>g = {"Оля": 11, "Іван": 8, "Аня": 12}
+k = 0
+for v in g.values():
+    if v &gt;= 10:
+        k += 1
+print(k)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Скільки оцінок <code>&gt;= 10</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_b" value="2"> <code>2</code> (Оля і Аня)</label>
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_b" value="23"> <code>23</code></label>
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_b" value="3"> <code>3</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-teal-200">
+                        <div class="text-xs font-bold text-teal-700 uppercase mb-2">3. Перебір items()</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>p = {"tea": 30, "cake": 70}
+for k, v in p.items():
+    if v &gt; 50:
+        print(k)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе програма?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_c" value="70"> <code>70</code></label>
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_c" value="cake"> <code>cake</code> (бо друкується ключ <code>k</code>)</label>
+                            <label class="block p-1.5 rounded hover:bg-teal-50 cursor-pointer"><input type="radio" name="dt3_c" value="tea"> <code>tea</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkDTrace3()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-d-trace-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 3.3: Баг №3 (4 бали) -->
+            <div id="task-d-bug-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 3.3. Баг №3: Додавання ключа замість значення</h3>
+                    <span id="badge-d-bug-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Програма має порахувати загальну суму цін (<code>20 + 35 + 45 = 100</code>). Зараз <code>for k in prices:</code> бере в <code>k</code> рядок-ключ (<code>"apple"</code>), і команда <code>total += k</code> викликає <code>TypeError</code>! Заміни <code>k</code> на <code>prices[k]</code> (або використай <code>prices.values()</code>).
+                </p>
+                <div class="editor-container" style="height: 145px;">
+                    <pre id="d-bug-3-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-bug-3-editor" class="code-input font-mono" spellcheck="false">prices = {"apple": 20, "milk": 35, "tea": 45}
+total = 0
+for k in prices:
+    total += k
+print(total)</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('d-bug-3-editor', 'd-bug-3-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkDBug3()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('d-bug-3-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="d-bug-3-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-bug-3" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 3.4 та 3.5 -->
+            <div id="task-d-prac-5" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-teal-100 text-teal-900 px-2.5 py-1 rounded">🟡 Рівень 1 · Перебір значень</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 3.4. Сума балів у словнику</h3>
+                    </div>
+                    <span id="badge-d-prac-5" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зчитано три оцінки <code>a, b, c</code> у словник <code>grades = {"Оля": a, "Іван": b, "Максим": c}</code>. Пройдися по словнику циклом <code>for</code>, порахуй і виведи <strong>суму всіх оцінок</strong>.
+                </p>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="d-prac-5-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-5-editor" class="code-input font-mono" spellcheck="false">a, b, c = map(int, input().split())
+grades = {"Оля": a, "Іван": b, "Максим": c}
+# Порахуй у циклі for і виведи суму всіх оцінок:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac5()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (3 числа):</span>
+                        <input id="d-prac-5-inp" type="text" value="10 12 8" class="w-28 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-5-editor', 'd-prac-5-out', 'd-prac-5-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-5-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-5" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <div id="task-d-prac-6" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 2 · Перебір із умовою</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 3.5. Відбір товарів за бюджетом</h3>
+                    </div>
+                    <span id="badge-d-prac-6" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Є словник цін <code>shop = {"pen": 15, "book": 120, "cup": 65, "bag": 400}</code> і бюджет <code>limit = int(input())</code>. Пройдися по парах <code>for name, price in shop.items():</code> і виведи з нового рядка назву кожного товару, ціна якого <code>&lt;= limit</code>. (Якщо таких товарів немає — нічого не виводь).
+                </p>
+                <div class="editor-container" style="height: 165px;">
+                    <pre id="d-prac-6-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-6-editor" class="code-input font-mono" spellcheck="false">shop = {"pen": 15, "book": 120, "cup": 65, "bag": 400}
+limit = int(input())
+# Виведи назви товарів, ціна яких <= limit:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac6()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (бюджет):</span>
+                        <input id="d-prac-6-inp" type="text" value="100" class="w-24 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-6-editor', 'd-prac-6-out', 'd-prac-6-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-6-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-6" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 4: ТИПОВІ ПРИКЛАДИ ЗІ СЛОВНИКАМИ
+             ===================================================================== -->
+        <section id="part-4" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-amber-500 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-amber-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">4</span>
+                    <span>Корисні приклади: підрахунок частот та пошук найкращого</span>
+                </h2>
+                <span class="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Два розібрані приклади -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-amber-50 p-5 rounded-xl border border-amber-200 space-y-2">
+                    <h3 class="font-bold text-amber-950 text-base">📊 Приклад 1: Частотний словник (скільки разів зустрічається?)</h3>
+                    <p class="text-xs sm:text-sm text-gray-700">
+                        Якщо треба порахувати, скільки разів кожне слово трапляється у тексті, створюємо порожній словник <code>counts = {}</code> і для кожного слова робимо <code>+1</code>:
+                    </p>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>words = ["cat", "dog", "cat"]
+counts = {}
+for w in words:
+    counts[w] = counts.get(w, 0) + 1
+print(counts) # {"cat": 2, "dog": 1}</code></pre>
+                </div>
+
+                <div class="bg-orange-50 p-5 rounded-xl border border-orange-200 space-y-2">
+                    <h3 class="font-bold text-orange-950 text-base">🏆 Приклад 2: Знайти ключ із найбільшим значенням</h3>
+                    <p class="text-xs sm:text-sm text-gray-700">
+                        Щоб дізнатися, у кого найвищий бал, тримаємо дві змінні: найкраще ім'я <code>best_name</code> та найкращий бал <code>best_val</code>:
+                    </p>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>scores = {"Оля": 11, "Іван": 12, "Аня": 9}
+best_name = ""
+best_val = -1
+for name, val in scores.items():
+    if val &gt; best_val:
+        best_val = val
+        best_name = name
+print(best_name) # Іван</code></pre>
+                </div>
+            </div>
+
+            <!-- ВПРАВА 4.1: Бліц-тест (4 бали) -->
+            <div id="task-d-quiz-1" class="task-block bg-yellow-50/70 p-5 rounded-xl border-2 border-yellow-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-yellow-950">⚡ Вправа 4.1. Бліц-тест: методи та прийоми словників</h3>
+                    <span id="badge-d-quiz-1" class="text-xs font-bold bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">1. Як працює рядок <code>counts[w] = counts.get(w, 0) + 1</code>, якщо слова <code>w</code> ще НЕМАЄ в <code>counts</code>?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_1" value="err"> Виникне <code>KeyError</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_1" value="one"> <code>get(w, 0)</code> поверне <code>0</code>, додасться <code>1</code> і запишеться <code>counts[w] = 1</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_1" value="zero"> Запишеться <code>0</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">2. Чи можуть два РІЗНИХ ключі у словнику мати ОДНАКОВЕ значення (наприклад <code>{"Оля": 12, "Макс": 12}</code>)?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_2" value="yes"> Так! Унікальними мають бути тільки ключі, а значення можуть повторюватися</label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_2" value="no"> Ні, виникне помилка</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-yellow-200">
+                        <p class="font-bold text-xs sm:text-sm text-gray-900 mb-2">3. Який метод повертає одночасно і ключ, і значення для циклу <code>for k, v in ...:</code>?</p>
+                        <div class="space-y-1 text-xs mt-2">
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_3" value="values"> <code>d.values()</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_3" value="items"> <code>d.items()</code></label>
+                            <label class="block p-1.5 rounded hover:bg-yellow-50 cursor-pointer"><input type="radio" name="dq1_3" value="keys"> <code>d.keys()</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkDQuiz1()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Відповісти</button>
+                <div id="feedback-d-quiz-1" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 4.2: Тренажер прикладів (4 бали) -->
+            <div id="task-d-trace-4" class="task-block bg-amber-50/50 p-5 rounded-xl border-2 border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-amber-950">🧩 Вправа 4.2. Тренажер: частотний словник та перекладач</h3>
+                    <span id="badge-d-trace-4" class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800 uppercase mb-2">1. Підрахунок літер</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>c = {}
+for ch in "МАМА":
+    c[ch] = c.get(ch, 0) + 1
+print(c["А"])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе <code>print(c["А"])</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_a" value="1"> <code>1</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_a" value="2"> <code>2</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_a" value="4"> <code>4</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800 uppercase mb-2">2. Переклад слів</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>tr = {"sun": "сонце", "sky": "небо"}
+w = "moon"
+print(tr.get(w, w))</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що надрукує цей код?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_b" value="none"> <code>None</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_b" value="moon"> <code>moon</code> (залишає оригінал)</label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_b" value="err"> <code>KeyError</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800 uppercase mb-2">3. Пошук мінімальної ціни</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>d = {"A": 50, "B": 15, "C": 30}
+m = 1000
+for v in d.values():
+    if v &lt; m: m = v
+print(m)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Чому дорівнює <code>m</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_c" value="50"> <code>50</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_c" value="15"> <code>15</code></label>
+                            <label class="block p-1.5 rounded hover:bg-amber-50 cursor-pointer"><input type="radio" name="dt4_c" value="1000"> <code>1000</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkDTrace4()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-d-trace-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 4.3 та 4.4 -->
+            <div id="task-d-prac-7" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-amber-100 text-amber-900 px-2.5 py-1 rounded">🟡 Рівень 1 · Частотний словник</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 4.3. Скільки разів зустрілося слово?</h3>
+                    </div>
+                    <span id="badge-d-prac-7" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Зчитано список слів <code>words = input().split()</code> та шукане слово <code>target = input()</code>. Заповни словник частот <code>counts = {}</code> (у циклі <code>for w in words: counts[w] = counts.get(w, 0) + 1</code>) і виведи <code>print(counts.get(target, 0))</code>.
+                </p>
+                <div class="editor-container" style="height: 170px;">
+                    <pre id="d-prac-7-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-7-editor" class="code-input font-mono" spellcheck="false">words = input().split()
+target = input()
+counts = {}
+# Заповни counts і виведи кількість входжень слова target:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac7()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (через <code>|</code>):</span>
+                        <input id="d-prac-7-inp" type="text" value="cat dog cat bird cat | cat" class="w-48 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-7-editor', 'd-prac-7-out', 'd-prac-7-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-7-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-7" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <div id="task-d-prac-8" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-orange-100 text-orange-900 px-2.5 py-1 rounded">🟠 Рівень 2 · Пошук максимуму</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 4.4. Ім'я учня з найбільшим балом</h3>
+                    </div>
+                    <span id="badge-d-prac-8" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">6 балів · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Дано оцінки трьох учнів (різні цілі невід'ємні числа) у словнику <code>grades = {"Аня": a, "Богдан": b, "Віка": c}</code>. Знайди циклом <code>for name, mark in grades.items():</code> і виведи <strong>ім'я</strong> учня з найвищим балом!
+                </p>
+                <div class="editor-container" style="height: 185px;">
+                    <pre id="d-prac-8-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-8-editor" class="code-input font-mono" spellcheck="false">a, b, c = map(int, input().split())
+grades = {"Аня": a, "Богдан": b, "Віка": c}
+best_name = ""
+best_mark = -1
+# Знайди й виведи best_name:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac8()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (3 бали):</span>
+                        <input id="d-prac-8-inp" type="text" value="9 12 10" class="w-28 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-8-editor', 'd-prac-8-out', 'd-prac-8-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-8-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-8" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             РОЗДІЛ 5: СКЛАДНІ ВКЛАДЕНІ СТРУКТУРИ (СЛОВНИК У СЛОВНИКУ ТА СПИСКИ)
+             ===================================================================== -->
+        <section id="part-5" class="section-block bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-rose-600 space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-3 text-gray-900">
+                    <span class="bg-rose-600 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow shrink-0">5</span>
+                    <span>Вкладені структури: списки й словники всередині словника</span>
+                </h2>
+                <span class="text-xs font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-full">20 балів</span>
+            </div>
+
+            <!-- Теорія вкладених структур -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-rose-50 p-5 rounded-xl border border-rose-200 space-y-2">
+                    <h3 class="font-bold text-rose-950 text-base">📚 Варіант 1: Списки всередині словника</h3>
+                    <p class="text-xs sm:text-sm text-gray-700">
+                        Значенням за ключем може бути цілий список! Тоді спочатку беремо список за ключем, а потім елемент за індексом:
+                    </p>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>journal = {
+    "Оля": [10, 12, 11],
+    "Іван": [8, 9, 10]
+}
+print(journal["Оля"])     # [10, 12, 11]
+print(journal["Оля"][0])  # 10 (перша оцінка)
+print(sum(journal["Оля"]))# 33 (сума оцінок)</code></pre>
+                </div>
+
+                <div class="bg-purple-50 p-5 rounded-xl border border-purple-200 space-y-2">
+                    <h3 class="font-bold text-purple-950 text-base">🗂 Варіант 2: Словник у словнику</h3>
+                    <p class="text-xs sm:text-sm text-gray-700">
+                        Коли в кожного об'єкта є кілька властивостей (анкета учня, товар у магазині), всередині одного словника зберігають інший словник:
+                    </p>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg"><code>school = {
+    "olya": {"age": 16, "marks": [10, 12]},
+    "ivan": {"age": 15, "marks": [8, 9]}
+}
+print(school["olya"]["age"])      # 16
+print(school["olya"]["marks"][1]) # 12</code></pre>
+                </div>
+            </div>
+
+            <!-- СИМУЛЯТОР 5.1: Рентген вкладеної структури (4 бали) -->
+            <div id="task-d-sim-3" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-gray-900">🧬 Вправа 5.1. Інтерактивний рентген вкладеної структури</h3>
+                    <span id="badge-d-sim-3" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-600">
+                    Натискай на вирази нижче, щоб побачити, як Python «спускається» крок за кроком: <strong>зовнішній словник → внутрішній словник → список або число</strong>!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+                    <div id="nsim-card-olya" class="bg-white p-3.5 rounded-xl border-2 border-gray-200 transition">
+                        <div class="font-bold text-violet-800 mb-1">"olya":</div>
+                        <div class="pl-3 space-y-1 text-gray-700">
+                            <div id="nsim-olya-age" class="p-1 rounded">"age": 16</div>
+                            <div id="nsim-olya-marks" class="p-1 rounded">"marks": [<span id="nsim-olya-m0" class="px-1 rounded">10</span>, <span id="nsim-olya-m1" class="px-1 rounded">12</span>]</div>
+                        </div>
+                    </div>
+                    <div id="nsim-card-ivan" class="bg-white p-3.5 rounded-xl border-2 border-gray-200 transition">
+                        <div class="font-bold text-violet-800 mb-1">"ivan":</div>
+                        <div class="pl-3 space-y-1 text-gray-700">
+                            <div id="nsim-ivan-age" class="p-1 rounded">"age": 15</div>
+                            <div id="nsim-ivan-marks" class="p-1 rounded">"marks": [<span id="nsim-ivan-m0" class="px-1 rounded">8</span>, <span id="nsim-ivan-m1" class="px-1 rounded">9</span>]</div>
+                        </div>
+                    </div>
+                    <div id="nsim-card-anya" class="bg-white p-3.5 rounded-xl border-2 border-gray-200 transition">
+                        <div class="font-bold text-violet-800 mb-1">"anya":</div>
+                        <div class="pl-3 space-y-1 text-gray-700">
+                            <div id="nsim-anya-age" class="p-1 rounded">"age": 16</div>
+                            <div id="nsim-anya-marks" class="p-1 rounded">"marks": [<span id="nsim-anya-m0" class="px-1 rounded">12</span>, <span id="nsim-anya-m1" class="px-1 rounded">11</span>]</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 font-mono text-xs">
+                    <button onclick="inspectNested('olya_dict')" class="bg-white hover:bg-rose-50 border border-gray-300 hover:border-rose-400 px-3 py-1.5 rounded-lg font-bold transition">school["olya"]</button>
+                    <button onclick="inspectNested('olya_age')" class="bg-white hover:bg-rose-50 border border-gray-300 hover:border-rose-400 px-3 py-1.5 rounded-lg font-bold transition">school["olya"]["age"]</button>
+                    <button onclick="inspectNested('olya_m1')" class="bg-white hover:bg-rose-50 border border-gray-300 hover:border-rose-400 px-3 py-1.5 rounded-lg font-bold transition">school["olya"]["marks"][1]</button>
+                    <button onclick="inspectNested('ivan_sum')" class="bg-white hover:bg-rose-50 border border-gray-300 hover:border-rose-400 px-3 py-1.5 rounded-lg font-bold transition">sum(school["ivan"]["marks"])</button>
+                    <button onclick="inspectNested('anya_marks')" class="bg-white hover:bg-rose-50 border border-gray-300 hover:border-rose-400 px-3 py-1.5 rounded-lg font-bold transition">school["anya"]["marks"]</button>
+                </div>
+
+                <div id="nsim-info" class="bg-rose-50 border border-rose-200 text-rose-950 rounded-lg p-3 text-xs sm:text-sm font-medium">
+                    Натисни на будь-який вираз вище, щоб дослідити звернення до вкладених даних та отримати 4 бали.
+                </div>
+            </div>
+
+            <!-- ВПРАВА 5.2: Тренажер вкладених структур (4 бали) -->
+            <div id="task-d-trace-5" class="task-block bg-rose-50/50 p-5 rounded-xl border-2 border-rose-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-lg text-rose-950">🧩 Вправа 5.2. Тренажер: робота зі вкладеними словниками</h3>
+                    <span id="badge-d-trace-5" class="text-xs font-bold bg-rose-100 text-rose-900 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-bold text-rose-700 uppercase mb-2">1. Список у словнику</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>d = {"a": [10, 20, 30]}
+print(d["a"][1])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Що виведе програма?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_a" value="10"> <code>10</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_a" value="20"> <code>20</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_a" value="30"> <code>30</code></label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-bold text-rose-700 uppercase mb-2">2. Словник у словнику</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>shop = {
+  "apple": {"price": 25, "count": 4}
+}
+print(shop["apple"]["price"] * shop["apple"]["count"])</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яке число виведеться?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_b" value="29"> <code>29</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_b" value="100"> <code>100</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_b" value="err"> Помилка</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-bold text-rose-700 uppercase mb-2">3. Цикл по вкладеному словнику</div>
+                        <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-xs p-3 rounded-lg mb-3"><code>team = {
+  "p1": {"pts": 10},
+  "p2": {"pts": 15}
+}
+s = 0
+for info in team.values():
+    s += info["pts"]
+print(s)</code></pre>
+                        <p class="text-xs font-semibold text-gray-800 mb-2">Яка сума буде в <code>s</code>?</p>
+                        <div class="space-y-1 text-xs">
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_c" value="25"> <code>25</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_c" value="15"> <code>15</code></label>
+                            <label class="block p-1.5 rounded hover:bg-rose-50 cursor-pointer"><input type="radio" name="dt5_c" value="2"> <code>2</code></label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkDTrace5()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition shadow">Перевірити аналіз</button>
+                <div id="feedback-d-trace-5" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ВПРАВА 5.3: Баг №4 (4 бали) -->
+            <div id="task-d-bug-4" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-base sm:text-lg text-gray-900">🔧 Вправа 5.3. Баг №4: Помилка звернення до вкладеного ключа</h3>
+                    <span id="badge-d-bug-4" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Програма має вивести місто користувача <code>"max"</code> (<code>Київ</code>). Зараз вона пише <code>users["city"]</code>, але ключ <code>"city"</code> захований усередині <code>users["max"]</code>! Виправ звернення на <code>users["max"]["city"]</code>.
+                </p>
+                <div class="editor-container" style="height: 120px;">
+                    <pre id="d-bug-4-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-bug-4-editor" class="code-input font-mono" spellcheck="false">users = {"max": {"age": 16, "city": "Київ"}}
+print(users["city"])</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runCustomCode('d-bug-4-editor', 'd-bug-4-out')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded-lg text-xs sm:text-sm transition">▶ Запустити код</button>
+                    <button onclick="checkDBug4()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition">✅ Перевірити виправлення</button>
+                    <button onclick="resetEditor('d-bug-4-editor')" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1">↺ Скинути код</button>
+                </div>
+                <pre id="d-bug-4-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-bug-4" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- ПРАКТИКА 5.4 та 5.5 -->
+            <div id="task-d-prac-9" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 1 · Списки в словнику</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 5.4. Сума оцінок учня з журналу</h3>
+                    </div>
+                    <span id="badge-d-prac-9" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Є електронний журнал <code>journal = {"olya": [10, 12, 11], "ivan": [8, 9, 7], "anya": [12, 12, 12]}</code>. Зчитай ім'я <code>name = input()</code>. Якщо учень є в журналі — виведи суму його оцінок (<code>sum(journal[name])</code>), інакше виведи <code>0</code>.
+                </p>
+                <div class="editor-container" style="height: 155px;">
+                    <pre id="d-prac-9-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-9-editor" class="code-input font-mono" spellcheck="false">journal = {"olya": [10, 12, 11], "ivan": [8, 9, 7], "anya": [12, 12, 12]}
+name = input()
+# Виведи суму оцінок учня name або 0, якщо його немає:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac9()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (ім'я):</span>
+                        <input id="d-prac-9-inp" type="text" value="olya" class="w-28 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-9-editor', 'd-prac-9-out', 'd-prac-9-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-9-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-9" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <div id="task-d-prac-10" class="task-block bg-gray-50 p-5 rounded-xl border-2 border-gray-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase bg-rose-100 text-rose-900 px-2.5 py-1 rounded">🔴 Рівень 2 · Словник у словнику</span>
+                        <h3 class="font-bold text-lg text-gray-900">Вправа 5.5. Загальна вартість товарів на складі</h3>
+                    </div>
+                    <span id="badge-d-prac-10" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full">4 бали · Очікує виконання</span>
+                </div>
+                <p class="text-sm text-gray-700">
+                    Маємо вкладений словник товарів <code>shop</code>, де для кожного товару вказані <code>"price"</code> та <code>"count"</code>. Пройдися циклом <code>for info in shop.values():</code>, помнож <code>info["price"] * info["count"]</code> для кожного товару та виведи загальну вартість усього складу!
+                </p>
+                <div class="editor-container" style="height: 195px;">
+                    <pre id="d-prac-10-hl" class="code-highlight" aria-hidden="true"></pre>
+                    <textarea id="d-prac-10-editor" class="code-input font-mono" spellcheck="false">c1 = int(input())
+c2 = int(input())
+shop = {
+    "apple": {"price": 20, "count": c1},
+    "milk": {"price": 40, "count": c2}
+}
+total = 0
+# Порахуй у циклі for та виведи загальну вартість:
+</textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkDPrac10()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-5 rounded-lg text-xs sm:text-sm transition shadow">✅ Перевірити рішення</button>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="text-gray-500 font-medium">Тест (через <code>|</code>):</span>
+                        <input id="d-prac-10-inp" type="text" value="5 | 3" class="w-28 border border-gray-300 rounded px-2 py-1 font-mono">
+                        <button onclick="runCustomDictCode('d-prac-10-editor', 'd-prac-10-out', 'd-prac-10-inp')" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded transition">▶ Запустити</button>
+                    </div>
+                </div>
+                <pre id="d-prac-10-out" class="hidden bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap"></pre>
+                <div id="feedback-d-prac-10" class="hidden text-sm font-medium p-3 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- Фінальний блок -->
+        <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 text-center space-y-4">
+            <div id="completion-banner" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-xl p-5 mb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mb-1">🎉 Вітаємо! Ти повністю опанував тему «Словники (Dictionary) у Python» на 100 балів!</h2>
+                <p class="text-sm sm:text-base text-emerald-700">Усі 24 завдання — від ключів та .get() до циклів і вкладених структур — успішно виконано!</p>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900">Навігація курсом</h3>
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <a href="functions.html" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                    ← Функції та рекурсія
+                </a>
+                <a href="index.html" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-xl transition">
+                    На головну сторінку курсу
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let pyodideInstance = null;
+        let score = 0;
+        const totalSteps = 24;
+        const completedTasks = new Set();
+        const initialEditorValues = {};
+
+        const editorIds = [
+            ['d-bug-1-editor', 'd-bug-1-hl'],
+            ['d-prac-1-editor', 'd-prac-1-hl'],
+            ['d-prac-2-editor', 'd-prac-2-hl'],
+            ['d-bug-2-editor', 'd-bug-2-hl'],
+            ['d-prac-3-editor', 'd-prac-3-hl'],
+            ['d-prac-4-editor', 'd-prac-4-hl'],
+            ['d-bug-3-editor', 'd-bug-3-hl'],
+            ['d-prac-5-editor', 'd-prac-5-hl'],
+            ['d-prac-6-editor', 'd-prac-6-hl'],
+            ['d-prac-7-editor', 'd-prac-7-hl'],
+            ['d-prac-8-editor', 'd-prac-8-hl'],
+            ['d-bug-4-editor', 'd-bug-4-hl'],
+            ['d-prac-9-editor', 'd-prac-9-hl'],
+            ['d-prac-10-editor', 'd-prac-10-hl']
+        ];
+
+        function highlightCode(text) {
+            const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return escaped.replace(/(#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:while|for|in|range|break|continue|if|elif|else|and|or|not|del)\b|\b(?:True|False|None)\b|\b(?:print|input|int|float|str|len|sum|abs|min|max|map|get|keys|values|items|pop|split)\b|\b\d+\b)/g, (token) => {
+                if (token.startsWith('#')) return `<span class="hl-comment">${token}</span>`;
+                if (token.startsWith('"') || token.startsWith("'")) return `<span class="hl-string">${token}</span>`;
+                if (/^(True|False|None)$/.test(token)) return `<span class="hl-bool">${token}</span>`;
+                if (/^\d/.test(token)) return `<span class="hl-number">${token}</span>`;
+                if (/^(print|input|int|float|str|len|sum|abs|min|max|map|get|keys|values|items|pop|split)$/.test(token)) return `<span class="hl-function">${token}</span>`;
+                return `<span class="hl-keyword">${token}</span>`;
+            });
+        }
+
+        function setupEditor(inputId, hlId) {
+            const input = document.getElementById(inputId);
+            const hl = document.getElementById(hlId);
+            if (!input || !hl) return;
+            initialEditorValues[inputId] = input.value;
+
+            const sync = () => {
+                hl.innerHTML = highlightCode(input.value) + '\n';
+                hl.scrollTop = input.scrollTop;
+                hl.scrollLeft = input.scrollLeft;
+            };
+            input.addEventListener('input', sync);
+            input.addEventListener('scroll', sync);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = input.selectionStart;
+                    const end = input.selectionEnd;
+                    input.setRangeText('    ', start, end, 'end');
+                    sync();
+                }
+            });
+            sync();
+        }
+        editorIds.forEach(([inp, hl]) => setupEditor(inp, hl));
+
+        function resetEditor(inputId) {
+            const input = document.getElementById(inputId);
+            if (input && initialEditorValues[inputId] !== undefined) {
+                input.value = initialEditorValues[inputId];
+                input.dispatchEvent(new Event('input'));
+            }
+        }
+
+        // ================= DEMO 1.1: d[key] vs d.get() =================
+        let demoKey = 'Оля';
+        const demoGrades = { 'Оля': 11, 'Іван': 9, 'Аня': 12 };
+
+        function setDemoKey(k) {
+            demoKey = k;
+            ['Оля', 'Іван', 'Тарас'].forEach(name => {
+                const btn = document.getElementById(`dd1-btn-${name}`);
+                if (name === k) {
+                    btn.className = 'px-3 py-1.5 rounded-lg font-mono font-bold bg-violet-600 text-white transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg font-mono font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition';
+                }
+            });
+            document.querySelectorAll('.dd1-key-lbl').forEach(el => { el.textContent = `"${k}"`; });
+        }
+
+        function runDemoLookup(method) {
+            const out = document.getElementById('dd1-output');
+            const exists = demoKey in demoGrades;
+            if (method === 'bracket') {
+                if (exists) {
+                    out.className = 'bg-gray-900 text-emerald-300 font-mono text-xs sm:text-sm p-3.5 rounded-lg whitespace-pre-wrap';
+                    out.textContent = `grades["${demoKey}"] ➔ ${demoGrades[demoKey]}\n👉 Ключ "${demoKey}" знайдено у словнику!`;
+                } else {
+                    out.className = 'bg-gray-900 text-rose-400 font-mono text-xs sm:text-sm p-3.5 rounded-lg whitespace-pre-wrap';
+                    out.textContent = `KeyError: '${demoKey}'\n👉 Програма впала з помилкою! Ключа "${demoKey}" немає в словнику, а квадратні дужки [] вимагають, щоб він точно існував.`;
+                }
+            } else {
+                const val = exists ? demoGrades[demoKey] : 0;
+                out.className = 'bg-gray-900 text-emerald-300 font-mono text-xs sm:text-sm p-3.5 rounded-lg whitespace-pre-wrap';
+                out.textContent = `grades.get("${demoKey}", 0) ➔ ${val}\n` + (exists
+                    ? `👉 Ключ знайдено! Метод .get() повернув його оцінку (${val}).`
+                    : `👉 Ключа "${demoKey}" немає, але .get() НЕ падає з помилкою — він спокійно повернув запасне значення 0!`);
+            }
+            completeTask('d-demo-1', 3);
+        }
+
+        // ================= SIMULATOR 2.1: Dict CRUD =================
+        let sim1Dict = { pen: 15, book: 80, cup: 45 };
+
+        function renderDictSim1(logText) {
+            const entries = Object.entries(sim1Dict);
+            const view = document.getElementById('dsim1-view');
+            if (entries.length === 0) {
+                view.innerHTML = `<span class="text-xs text-gray-400 italic">Словник порожній: {}</span>`;
+            } else {
+                view.innerHTML = entries.map(([k, v]) => `
+                    <div class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-1.5 text-xs">
+                        <span class="text-amber-300">"${k}"</span><span class="text-gray-400">: </span><span class="text-emerald-400 font-bold">${v}</span>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('dsim1-len').textContent = entries.length;
+            document.getElementById('dsim1-log').innerHTML = logText;
+        }
+
+        function runDictSim1(action) {
+            const key = document.getElementById('dsim1-key').value.trim() || 'item';
+            const val = parseInt(document.getElementById('dsim1-val').value) || 0;
+
+            if (action === 'reset') {
+                sim1Dict = { pen: 15, book: 80, cup: 45 };
+                renderDictSim1('Словник скинуто до початкового стану.');
+                return;
+            }
+            if (action === 'set') {
+                const existed = Object.prototype.hasOwnProperty.call(sim1Dict, key);
+                if (!existed && Object.keys(sim1Dict).length >= 8) {
+                    return renderDictSim1('⚠️ Досягнуто максимуму ключів для демонстрації (8).');
+                }
+                sim1Dict[key] = val;
+                renderDictSim1(existed
+                    ? `Виконано <code>d["${key}"] = ${val}</code> ➔ Ключ вже існував, тому значення <strong>ЗАМІНЕНО</strong> на ${val}.`
+                    : `Виконано <code>d["${key}"] = ${val}</code> ➔ Ключа не було, тому <strong>СТВОРЕНО НОВИЙ КЛЮЧ</strong>!`);
+            } else if (action === 'get') {
+                const existed = Object.prototype.hasOwnProperty.call(sim1Dict, key);
+                const res = existed ? sim1Dict[key] : 0;
+                renderDictSim1(`Виконано <code>d.get("${key}", 0)</code> ➔ повернуло <strong>${res}</strong> (${existed ? 'ключ знайдено' : 'ключа немає, повернуто 0'}).`);
+            } else if (action === 'in') {
+                const existed = Object.prototype.hasOwnProperty.call(sim1Dict, key);
+                renderDictSim1(`Перевірка <code>"${key}" in d</code> ➔ <strong>${existed ? 'True' : 'False'}</strong>.`);
+            } else if (action === 'pop') {
+                if (!Object.prototype.hasOwnProperty.call(sim1Dict, key)) {
+                    return renderDictSim1(`❌ <code>KeyError: '${key}'</code> — не можна видалити ключ, якого немає!`);
+                }
+                const removed = sim1Dict[key];
+                delete sim1Dict[key];
+                renderDictSim1(`Виконано <code>d.pop("${key}")</code> ➔ пару <code>"${key}": ${removed}</code> видалено.`);
+            }
+            completeTask('d-sim-1', 4);
+        }
+
+        // ================= SIMULATOR 3.1: for loop over dict =================
+        const fsimData = [['Оля', 10], ['Іван', 12], ['Аня', 9]];
+        let fsimMode = 'keys';
+        let fsimIdx = 0;
+        let fsimLines = [];
+
+        function setForSimMode(mode) {
+            fsimMode = mode;
+            ['keys', 'values', 'items'].forEach(m => {
+                const btn = document.getElementById(`fsim-btn-${m}`);
+                btn.className = (m === mode)
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white transition'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-700 transition';
+            });
+            const codeEl = document.getElementById('fsim-code');
+            if (mode === 'keys') {
+                codeEl.innerHTML = `<span class="hl-keyword">for</span> k <span class="hl-keyword">in</span> scores:\n    <span class="hl-function">print</span>(k, scores[k])`;
+            } else if (mode === 'values') {
+                codeEl.innerHTML = `<span class="hl-keyword">for</span> v <span class="hl-keyword">in</span> scores.<span class="hl-function">values</span>():\n    <span class="hl-function">print</span>(v)`;
+            } else {
+                codeEl.innerHTML = `<span class="hl-keyword">for</span> k, v <span class="hl-keyword">in</span> scores.<span class="hl-function">items</span>():\n    <span class="hl-function">print</span>(k, <span class="hl-string">"➔"</span>, v)`;
+            }
+            resetForSim();
+        }
+
+        function renderForSimState() {
+            const active = fsimIdx > 0 ? fsimIdx - 1 : -1;
+            document.getElementById('fsim-cards').innerHTML = fsimData.map(([k, v], i) => `
+                <div class="p-2.5 rounded-xl border-2 transition ${i === active ? 'bg-teal-600 text-white border-teal-700 shadow' : 'bg-gray-50 border-gray-200 text-gray-800'}">
+                    <div class="text-[11px] opacity-80">ключ: "${k}"</div>
+                    <div class="text-base font-extrabold mt-0.5">${v}</div>
+                </div>
+            `).join('');
+
+            const expEl = document.getElementById('fsim-explain');
+            if (fsimIdx === 0) {
+                expEl.textContent = 'Натисни «1 крок», щоб побачити кожну ітерацію циклу for по словнику.';
+            } else {
+                const [k, v] = fsimData[fsimIdx - 1];
+                if (fsimMode === 'keys') expEl.innerHTML = `Ітерація ${fsimIdx}: змінна <code>k = "${k}"</code>, а значення <code>scores[k] = ${v}</code>.`;
+                else if (fsimMode === 'values') expEl.innerHTML = `Ітерація ${fsimIdx}: змінна <code>v = ${v}</code> (ключі не передаються).`;
+                else expEl.innerHTML = `Ітерація ${fsimIdx}: одразу отримали <code>k = "${k}"</code> та <code>v = ${v}</code>.`;
+            }
+            document.getElementById('fsim-out').textContent = fsimLines.join('\n');
+        }
+
+        function resetForSim() {
+            fsimIdx = 0;
+            fsimLines = [];
+            renderForSimState();
+        }
+
+        function stepForSim() {
+            if (fsimIdx < fsimData.length) {
+                const [k, v] = fsimData[fsimIdx];
+                if (fsimMode === 'keys') fsimLines.push(`${k} ${v}`);
+                else if (fsimMode === 'values') fsimLines.push(`${v}`);
+                else fsimLines.push(`${k} ➔ ${v}`);
+                fsimIdx++;
+                renderForSimState();
+                if (fsimIdx === fsimData.length) completeTask('d-sim-2', 4);
+            }
+        }
+
+        function runAllForSim() {
+            resetForSim();
+            while (fsimIdx < fsimData.length) stepForSim();
+        }
+
+        // ================= SIMULATOR 5.1: Nested Inspector =================
+        function inspectNested(which) {
+            ['olya', 'ivan', 'anya'].forEach(n => {
+                document.getElementById(`nsim-card-${n}`).className = 'bg-white p-3.5 rounded-xl border-2 border-gray-200 transition';
+            });
+            ['nsim-olya-age', 'nsim-olya-marks', 'nsim-olya-m1', 'nsim-ivan-marks', 'nsim-anya-marks'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.className = el.tagName === 'SPAN' ? 'px-1 rounded' : 'p-1 rounded';
+            });
+
+            const info = document.getElementById('nsim-info');
+            if (which === 'olya_dict') {
+                document.getElementById('nsim-card-olya').className = 'bg-rose-50 p-3.5 rounded-xl border-2 border-rose-500 transition shadow';
+                info.innerHTML = `<code>school["olya"]</code> повертає весь внутрішній словник Олі: <code>{"age": 16, "marks": [10, 12]}</code>.`;
+            } else if (which === 'olya_age') {
+                document.getElementById('nsim-card-olya').className = 'bg-white p-3.5 rounded-xl border-2 border-rose-400 transition';
+                document.getElementById('nsim-olya-age').className = 'p-1 rounded bg-rose-200 font-bold text-rose-950';
+                info.innerHTML = `<code>school["olya"]["age"]</code> спершу заходить в <code>"olya"</code>, а потім бере ключ <code>"age"</code> ➔ <strong>16</strong>.`;
+            } else if (which === 'olya_m1') {
+                document.getElementById('nsim-card-olya').className = 'bg-white p-3.5 rounded-xl border-2 border-rose-400 transition';
+                document.getElementById('nsim-olya-marks').className = 'p-1 rounded bg-rose-100';
+                document.getElementById('nsim-olya-m1').className = 'px-1 rounded bg-rose-600 text-white font-bold';
+                info.innerHTML = `<code>school["olya"]["marks"][1]</code>: 1) словник <code>"olya"</code> ➔ 2) список <code>"marks"</code> ➔ 3) елемент з індексом <code>[1]</code> ➔ <strong>12</strong>.`;
+            } else if (which === 'ivan_sum') {
+                document.getElementById('nsim-card-ivan').className = 'bg-white p-3.5 rounded-xl border-2 border-rose-400 transition';
+                document.getElementById('nsim-ivan-marks').className = 'p-1 rounded bg-rose-200 font-bold text-rose-950';
+                info.innerHTML = `<code>sum(school["ivan"]["marks"])</code> бере список <code>[8, 9]</code> Івана і рахує їхню суму ➔ <strong>17</strong>.`;
+            } else if (which === 'anya_marks') {
+                document.getElementById('nsim-card-anya').className = 'bg-white p-3.5 rounded-xl border-2 border-rose-400 transition';
+                document.getElementById('nsim-anya-marks').className = 'p-1 rounded bg-rose-200 font-bold text-rose-950';
+                info.innerHTML = `<code>school["anya"]["marks"]</code> повертає список оцінок Ані ➔ <strong>[12, 11]</strong>.`;
+            }
+            completeTask('d-sim-3', 4);
+        }
+
+        // ================= PYODIDE SETUP =================
+        async function initPyodideEnv() {
+            try {
+                pyodideInstance = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/' });
+                const wrapperCode = `
+import builtins
+import json
+import sys
+
+def run_test_case(code, inputs_json):
+    inputs = json.loads(inputs_json)
+    outputs = []
+    input_idx = 0
+    line_steps = 0
+
+    def mock_input(prompt=""):
+        nonlocal input_idx
+        if input_idx >= len(inputs):
+            raise EOFError("Програма викликала input() більше разів, ніж передано рядків вводу.")
+        val = inputs[input_idx]
+        input_idx += 1
+        return str(val)
+
+    def mock_print(*args, sep=" ", end="\\n", **kwargs):
+        if len(outputs) >= 150:
+            raise RuntimeError("Програма вивела занадто багато рядків (понад 150).")
+        outputs.append(sep.join(map(str, args)))
+
+    def trace_lines(frame, event, arg):
+        nonlocal line_steps
+        if event == "line":
+            line_steps += 1
+            if line_steps > 6000:
+                raise RuntimeError("Перевищено ліміт кроків виконання (6000)!")
+        return trace_lines
+
+    orig_in, orig_out = builtins.input, builtins.print
+    error_str = ""
+    try:
+        builtins.input, builtins.print = mock_input, mock_print
+        sys.settrace(trace_lines)
+        exec(code, {})
+    except SyntaxError as e:
+        error_str = f"SyntaxError: ряд. {e.lineno}: {e.msg}"
+    except IndentationError as e:
+        error_str = f"IndentationError: ряд. {e.lineno}: {e.msg}"
+    except Exception as e:
+        error_str = f"{type(e).__name__}: {e}"
+    finally:
+        sys.settrace(None)
+        builtins.input, builtins.print = orig_in, orig_out
+
+    return json.dumps({"output": "\\n".join(outputs), "error": error_str})
+`;
+                await pyodideInstance.runPythonAsync(wrapperCode);
+                document.getElementById('loading-overlay').style.display = 'none';
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading-overlay').innerHTML = `
+                    <div class="max-w-md p-6 bg-red-50 border border-red-200 rounded-xl text-red-800">
+                        <h3 class="font-bold text-lg mb-2">Не вдалося завантажити Python</h3>
+                        <p class="text-sm">Перевір підключення до інтернету та онови сторінку.</p>
+                    </div>`;
+            }
+        }
+
+        window.addEventListener('load', () => {
+            renderDictSim1('Натисни будь-яку операцію зліва, щоб змінити словник...');
+            setForSimMode('keys');
+            initPyodideEnv();
+        });
+
+        async function executePython(code, inputs = []) {
+            if (!pyodideInstance) return { error: 'Python ще завантажується...' };
+            pyodideInstance.globals.set('user_code_str', code);
+            pyodideInstance.globals.set('user_inputs_json', JSON.stringify(inputs));
+            try {
+                const raw = await pyodideInstance.runPythonAsync('run_test_case(user_code_str, user_inputs_json)');
+                return JSON.parse(raw);
+            } catch (e) {
+                return { error: e.message };
+            }
+        }
+
+        function translateError(err) {
+            if (!err) return '';
+            if (err.includes('KeyError')) {
+                return `❌ Ключа немає у словнику (${err})! Перевіряй наявність через <code>in</code> або використовуй безпечний метод <code>.get(key, 0)</code>.`;
+            }
+            if (err.includes('IndentationError')) {
+                return `❌ Помилка відступів (${err})! Перевір 4 пробіли всередині циклу або умови.`;
+            }
+            if (err.includes('SyntaxError')) {
+                return `❌ Синтаксична помилка (${err}). Перевір фігурні дужки {}, двокрапки та лапки.`;
+            }
+            if (err.includes('TypeError')) {
+                return `❌ Помилка типу (${err}). Можливо, ти додаєш рядок-ключ замість числового значення <code>d[k]</code>.`;
+            }
+            return `❌ Помилка: ${err}`;
+        }
+
+        async function runCustomCode(editorId, outputId) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            const res = await executePython(code, []);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Нічого не виведено)';
+            }
+        }
+
+        async function runCustomDictCode(editorId, outputId, inputFieldId) {
+            const code = document.getElementById(editorId).value;
+            const outEl = document.getElementById(outputId);
+            outEl.classList.remove('hidden');
+            outEl.textContent = 'Виконується...';
+            const raw = document.getElementById(inputFieldId).value.trim();
+            const lines = raw.includes('|') ? raw.split('|').map(s => s.trim()) : [raw];
+            const res = await executePython(code, lines);
+            if (res.error) {
+                outEl.className = 'bg-gray-900 text-red-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = translateError(res.error);
+            } else {
+                outEl.className = 'bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg whitespace-pre-wrap';
+                outEl.textContent = res.output ? `Вивід програми:\n${res.output}` : '(Нічого не виведено)';
+            }
+        }
+
+        function showFeedback(id, isSuccess, htmlMsg) {
+            const el = document.getElementById(id);
+            el.innerHTML = htmlMsg;
+            el.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'border-red-300', 'bg-emerald-100', 'text-emerald-900', 'border-emerald-300', 'border');
+            el.classList.add('border');
+            if (isSuccess) {
+                el.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
+            } else {
+                el.classList.add('bg-red-100', 'text-red-800', 'border-red-300');
+            }
+        }
+
+        function completeTask(taskId, points) {
+            if (completedTasks.has(taskId)) return;
+            completedTasks.add(taskId);
+            score += points;
+
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('steps-counter').textContent = `${completedTasks.size}/${totalSteps}`;
+            const pct = Math.round((completedTasks.size / totalSteps) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            const scoreEl = document.getElementById('score-counter');
+            scoreEl.classList.add('success-anim');
+            setTimeout(() => scoreEl.classList.remove('success-anim'), 600);
+
+            const card = document.getElementById(`task-${taskId}`);
+            if (card) card.classList.add('task-done');
+
+            const badge = document.getElementById(`badge-${taskId}`);
+            if (badge) {
+                badge.textContent = `✅ Виконано (+${points} б.)`;
+                badge.className = 'text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm';
+            }
+
+            if (completedTasks.size === totalSteps) {
+                document.getElementById('completion-banner').classList.remove('hidden');
+            }
+        }
+
+        async function runAutotests(editorId, feedbackId, taskId, points, tests) {
+            const code = document.getElementById(editorId).value;
+            if (!code.trim()) return showFeedback(feedbackId, false, '⚠️ Спочатку напиши код у редакторі.');
+            for (const [inputs, expected] of tests) {
+                const res = await executePython(code, inputs);
+                if (res.error) return showFeedback(feedbackId, false, translateError(res.error));
+                const actual = res.output.trim();
+                if (actual !== expected) {
+                    return showFeedback(
+                        feedbackId,
+                        false,
+                        `❌ <strong>Тест не пройдено!</strong><br>Вхідні дані: <code>${inputs.join(' | ')}</code><br>Очікуваний вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${expected}</pre>Твій вивід:<br><pre class="bg-white/80 p-2 rounded mt-1 font-mono text-xs">${actual || '(нічого не виведено)'}</pre>`
+                    );
+                }
+            }
+            showFeedback(feedbackId, true, `✅ Відмінно! Усі тести (${tests.length} із ${tests.length}) пройдено!`);
+            completeTask(taskId, points);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 1 =================
+        function checkDTrace1() {
+            const a = document.querySelector('input[name="dt1_a"]:checked')?.value;
+            const b = document.querySelector('input[name="dt1_b"]:checked')?.value;
+            const c = document.querySelector('input[name="dt1_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-d-trace-1', false, '⚠️ Обери відповідь для всіх трьох кодів.');
+            const errs = [];
+            if (a !== '35') errs.push('• <strong>Код А:</strong> <code>10 + 25 = 35</code>.');
+            if (b !== '0') errs.push('• <strong>Код Б:</strong> ключа <code>"bag"</code> немає, тому <code>.get("bag", 0)</code> повертає <code>0</code>.');
+            if (c !== 'err') errs.push('• <strong>Код В:</strong> ключа <code>"fox"</code> немає, тому <code>pets["fox"]</code> викличе <code>KeyError</code>.');
+            if (errs.length) showFeedback('feedback-d-trace-1', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-d-trace-1', true, '✅ Відмінно! Отримання значень за ключем засвоєно.');
+                completeTask('d-trace-1', 4);
+            }
+        }
+
+        async function checkDBug1() {
+            const code = document.getElementById('d-bug-1-editor').value;
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-d-bug-1', false, translateError(res.error));
+            if (res.output.trim() !== '20\n0') {
+                return showFeedback('feedback-d-bug-1', false, `❌ Програма має вивести:\n20\n0\nЗараз виведено:\n${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-d-bug-1', true, '✅ Баг №1 виправлено! Використано ключ <code>"apple"</code> і безпечний метод <code>.get("bread", 0)</code>.');
+            completeTask('d-bug-1', 4);
+        }
+
+        function checkDPrac1() {
+            runAutotests('d-prac-1-editor', 'feedback-d-prac-1', 'd-prac-1', 4, [
+                [['apple'], '20'],
+                [['banana'], '35'],
+                [['coffee'], '0']
+            ]);
+        }
+
+        function checkDPrac2() {
+            runAutotests('d-prac-2-editor', 'feedback-d-prac-2', 'd-prac-2', 5, [
+                [['pizza', 'tea'], '210'],
+                [['cola', 'salad'], '135'],
+                [['pizza', 'juice'], '180'],
+                [['soup', 'cake'], '0']
+            ]);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 2 =================
+        function checkDTrace2() {
+            const a = document.querySelector('input[name="dt2_a"]:checked')?.value;
+            const b = document.querySelector('input[name="dt2_b"]:checked')?.value;
+            const c = document.querySelector('input[name="dt2_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-d-trace-2', false, '⚠️ Обери відповідь для всіх трьох кодів.');
+            const errs = [];
+            if (a !== '3_10') errs.push('• <strong>Код А:</strong> ключ <code>"a"</code> оновився на <code>10</code>, ключ <code>"c"</code> додався, разом 3 ключі: <code>3 10</code>.');
+            if (b !== '8') errs.push('• <strong>Код Б:</strong> <code>5 + 3 = 8</code>.');
+            if (c !== 'F_T') errs.push('• <strong>Код В:</strong> оператор <code>in</code> перевіряє тільки ключі! <code>100</code> — це значення (<code>False</code>), а <code>"x"</code> — ключ (<code>True</code>).');
+            if (errs.length) showFeedback('feedback-d-trace-2', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-d-trace-2', true, '✅ Чудово! Операції з ключами та перевірку <code>in</code> розібрано бездоганно.');
+                completeTask('d-trace-2', 4);
+            }
+        }
+
+        async function checkDBug2() {
+            const code = document.getElementById('d-bug-2-editor').value;
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-d-bug-2', false, translateError(res.error));
+            if (res.output.trim() !== '1') {
+                return showFeedback('feedback-d-bug-2', false, `❌ Програма має вивести 1. Зараз: ${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-d-bug-2', true, '✅ Баг №2 виправлено! Новий ключ безпечно додано в словник.');
+            completeTask('d-bug-2', 4);
+        }
+
+        function checkDPrac3() {
+            runAutotests('d-prac-3-editor', 'feedback-d-prac-3', 'd-prac-3', 4, [
+                [['Київ'], "{'name': 'Олег', 'level': 2, 'city': 'Київ'}"],
+                [['Львів'], "{'name': 'Олег', 'level': 2, 'city': 'Львів'}"]
+            ]);
+        }
+
+        function checkDPrac4() {
+            runAutotests('d-prac-4-editor', 'feedback-d-prac-4', 'd-prac-4', 4, [
+                [['pen', '4'], '9'],
+                [['book', '8'], '10'],
+                [['pencil', '12'], '12']
+            ]);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 3 =================
+        function checkDTrace3() {
+            const a = document.querySelector('input[name="dt3_a"]:checked')?.value;
+            const b = document.querySelector('input[name="dt3_b"]:checked')?.value;
+            const c = document.querySelector('input[name="dt3_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-d-trace-3', false, '⚠️ Обери відповідь для всіх трьох кодів.');
+            const errs = [];
+            if (a !== '12') errs.push('• <strong>Код 1:</strong> сума значень <code>2 + 4 + 6 = 12</code>.');
+            if (b !== '2') errs.push('• <strong>Код 2:</strong> оцінок &gt;= 10 є дві (<code>11</code> і <code>12</code>).');
+            if (c !== 'cake') errs.push('• <strong>Код 3:</strong> <code>print(k)</code> виводить ключ, тобто <code>cake</code>.');
+            if (errs.length) showFeedback('feedback-d-trace-3', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-d-trace-3', true, '✅ Супер! Перебір словника в циклі <code>for</code> засвоєно.');
+                completeTask('d-trace-3', 4);
+            }
+        }
+
+        async function checkDBug3() {
+            const code = document.getElementById('d-bug-3-editor').value;
+            if (!/\bfor\b/.test(code)) return showFeedback('feedback-d-bug-3', false, '❌ Залиш у коді цикл for!');
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-d-bug-3', false, translateError(res.error));
+            if (res.output.trim() !== '100') {
+                return showFeedback('feedback-d-bug-3', false, `❌ Сума має дорівнювати 100. Зараз: ${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-d-bug-3', true, '✅ Баг №3 виправлено! Тепер цикл додає числові значення, а не рядки-ключі.');
+            completeTask('d-bug-3', 4);
+        }
+
+        function checkDPrac5() {
+            const code = document.getElementById('d-prac-5-editor').value;
+            if (!/\bfor\b/.test(code)) return showFeedback('feedback-d-prac-5', false, '⚠️ Порахуй суму за допомогою циклу <code>for</code> по словнику.');
+            runAutotests('d-prac-5-editor', 'feedback-d-prac-5', 'd-prac-5', 4, [
+                [['10 12 8'], '30'],
+                [['5 5 5'], '15'],
+                [['12 11 10'], '33']
+            ]);
+        }
+
+        function checkDPrac6() {
+            runAutotests('d-prac-6-editor', 'feedback-d-prac-6', 'd-prac-6', 4, [
+                [['100'], 'pen\ncup'],
+                [['15'], 'pen'],
+                [['10'], ''],
+                [['500'], 'pen\nbook\ncup\nbag']
+            ]);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 4 =================
+        function checkDQuiz1() {
+            const q1 = document.querySelector('input[name="dq1_1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="dq1_2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="dq1_3"]:checked')?.value;
+            if (!q1 || !q2 || !q3) return showFeedback('feedback-d-quiz-1', false, '⚠️ Дай відповідь на всі 3 запитання.');
+            const errs = [];
+            if (q1 !== 'one') errs.push('• <strong>Питання 1:</strong> <code>counts.get(w, 0)</code> повертає <code>0</code>, і після <code>+ 1</code> у словник записується <code>1</code>.');
+            if (q2 !== 'yes') errs.push('• <strong>Питання 2:</strong> значення у різних ключів можуть збігатися (наприклад, два учні отримали по 12 балів).');
+            if (q3 !== 'items') errs.push('• <strong>Питання 3:</strong> пари <code>(ключ, значення)</code> повертає метод <code>d.items()</code>.');
+            if (errs.length) showFeedback('feedback-d-quiz-1', false, '<strong>Перевір пояснення:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-d-quiz-1', true, '✅ Правильно! Усі 3 відповіді точні.');
+                completeTask('d-quiz-1', 4);
+            }
+        }
+
+        function checkDTrace4() {
+            const a = document.querySelector('input[name="dt4_a"]:checked')?.value;
+            const b = document.querySelector('input[name="dt4_b"]:checked')?.value;
+            const c = document.querySelector('input[name="dt4_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-d-trace-4', false, '⚠️ Обери відповідь для всіх трьох кодів.');
+            const errs = [];
+            if (a !== '2') errs.push('• <strong>Завдання 1:</strong> у слові <code>"МАМА"</code> літера <code>"А"</code> зустрічається <code>2</code> рази.');
+            if (b !== 'moon') errs.push('• <strong>Завдання 2:</strong> оскільки <code>"moon"</code> немає у словнику, <code>tr.get(w, w)</code> поверне саме слово <code>moon</code>.');
+            if (c !== '15') errs.push('• <strong>Завдання 3:</strong> найменша ціна у словнику — <code>15</code>.');
+            if (errs.length) showFeedback('feedback-d-trace-4', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-d-trace-4', true, '✅ Відмінно! Ти чудово читаєш практичні приклади зі словниками.');
+                completeTask('d-trace-4', 4);
+            }
+        }
+
+        function checkDPrac7() {
+            runAutotests('d-prac-7-editor', 'feedback-d-prac-7', 'd-prac-7', 6, [
+                [['cat dog cat bird cat', 'cat'], '3'],
+                [['cat dog cat bird cat', 'dog'], '1'],
+                [['cat dog cat bird cat', 'fox'], '0'],
+                [['a a b a', 'a'], '3']
+            ]);
+        }
+
+        function checkDPrac8() {
+            runAutotests('d-prac-8-editor', 'feedback-d-prac-8', 'd-prac-8', 6, [
+                [['9 12 10'], 'Богдан'],
+                [['12 8 11'], 'Аня'],
+                [['7 9 11'], 'Віка']
+            ]);
+        }
+
+        // ================= ПЕРЕВІРКА РОЗДІЛУ 5 =================
+        function checkDTrace5() {
+            const a = document.querySelector('input[name="dt5_a"]:checked')?.value;
+            const b = document.querySelector('input[name="dt5_b"]:checked')?.value;
+            const c = document.querySelector('input[name="dt5_c"]:checked')?.value;
+            if (!a || !b || !c) return showFeedback('feedback-d-trace-5', false, '⚠️ Обери відповідь для всіх трьох завдань.');
+            const errs = [];
+            if (a !== '20') errs.push('• <strong>Завдання 1:</strong> <code>d["a"]</code> — це <code>[10, 20, 30]</code>, а елемент з індексом <code>[1]</code> — <code>20</code>.');
+            if (b !== '100') errs.push('• <strong>Завдання 2:</strong> <code>25 * 4 = 100</code>.');
+            if (c !== '25') errs.push('• <strong>Завдання 3:</strong> <code>10 + 15 = 25</code>.');
+            if (errs.length) showFeedback('feedback-d-trace-5', false, '<strong>Розбір помилок:</strong><br>' + errs.join('<br>'));
+            else {
+                showFeedback('feedback-d-trace-5', true, '✅ Блискуче! Вкладені словники та списки більше не лякають.');
+                completeTask('d-trace-5', 4);
+            }
+        }
+
+        async function checkDBug4() {
+            const code = document.getElementById('d-bug-4-editor').value;
+            const res = await executePython(code);
+            if (res.error) return showFeedback('feedback-d-bug-4', false, translateError(res.error));
+            if (res.output.trim() !== 'Київ') {
+                return showFeedback('feedback-d-bug-4', false, `❌ Програма має вивести Київ. Зараз: ${res.output || '(порожньо)'}`);
+            }
+            showFeedback('feedback-d-bug-4', true, '✅ Баг №4 виправлено! Доступ <code>users["max"]["city"]</code> спрацював.');
+            completeTask('d-bug-4', 4);
+        }
+
+        function checkDPrac9() {
+            runAutotests('d-prac-9-editor', 'feedback-d-prac-9', 'd-prac-9', 4, [
+                [['olya'], '33'],
+                [['ivan'], '24'],
+                [['anya'], '36'],
+                [['petro'], '0']
+            ]);
+        }
+
+        function checkDPrac10() {
+            runAutotests('d-prac-10-editor', 'feedback-d-prac-10', 'd-prac-10', 4, [
+                [['5', '3'], '220'],
+                [['0', '2'], '80'],
+                [['10', '10'], '600']
+            ]);
+        }
+    </script>
+</body>
+</html>
