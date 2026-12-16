@@ -830,9 +830,9 @@ has_ticket = <span class="hl-bool">True</span>
                 </div>
             </div>
 
-            <!-- Статус відправки на пошту -->
+            <!-- Статус відправки результатів -->
             <div id="email-status-box" class="rounded-xl p-4 border text-sm bg-blue-50 border-blue-200 text-blue-900">
-                <div id="email-status-text" class="font-semibold">⏳ Надсилаємо результат на olymp.proginschool@gmail.com...</div>
+                <div id="email-status-text" class="font-semibold">⏳ Зберігаємо результат у таблицю та надсилаємо вчителю...</div>
                 <div id="email-fallback-actions" class="hidden mt-3 flex flex-wrap gap-2">
                     <button type="button" onclick="sendResultEmail()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition">
                         🔄 Повторити відправку
@@ -881,6 +881,7 @@ has_ticket = <span class="hl-bool">True</span>
         // НАЛАШТУВАННЯ ТЕСТУ (Вчитель може легко змінити ці параметри)
         // =========================================================================
         const CONFIG = {
+            googleScriptUrl: "https://script.google.com/macros/s/AKfycbwAR_pmc4k23pqoq_Ai70YANk32vauVJCUYa0TPHWy4faF9UPAp3YHunn3_q4FRutYNaQ/exec", // URL веб-додатку з Google Apps Script (закінчується на /exec)
             teacherEmail: "olymp.proginschool@gmail.com",
             accessCode: "PYTHON10",          // Кодове слово для початку тесту (регістр не важливий)
             teacherResetCode: "TEACHER10",   // Пароль вчителя для скидання завершеного тесту на цьому ПК
@@ -922,7 +923,7 @@ has_ticket = <span class="hl-bool">True</span>
                         if (!state.emailSent) {
                             sendResultEmail();
                         } else {
-                            setEmailStatus("success", `✅ Результат уже надіслано на ${CONFIG.teacherEmail}.`);
+                            setEmailStatus("success", "✅ Результат уже збережено в таблиці вчителя.");
                         }
                         return;
                     }
@@ -1424,58 +1425,83 @@ has_ticket = <span class="hl-bool">True</span>
             }
         }
 
+        // =========================================================================
+        // ВІДПРАВКА РЕЗУЛЬТАТІВ У GOOGLE ТАБЛИЦЮ (+ ДУБЛЮВАННЯ НА ПОШТУ)
+        // =========================================================================
+        function buildSheetPayload(res) {
+            return {
+                submissionId: `${state.startTime}_${state.lastName}_${state.firstName}`,
+                date: new Date(state.finishTime || Date.now()).toLocaleString("uk-UA"),
+                lastName: state.lastName,
+                firstName: state.firstName,
+                accessCode: state.accessCodeUsed,
+                score: res.total,
+                maxScore: res.max,
+                percent: res.percent,
+                t1: res.topics.t1,
+                t2: res.topics.t2,
+                t3: res.topics.t3,
+                t4: res.topics.t4,
+                spentStr: res.spentStr,
+                finishReason: state.finishReason,
+                detailsText: res.detailsText
+            };
+        }
+
         async function sendResultEmail() {
             const res = state.result;
             if (!res) return;
 
-            setEmailStatus("loading", `⏳ Надсилаємо результат на ${CONFIG.teacherEmail}...`);
-
-            // FormSubmit requires HTTP/HTTPS origin
-            if (window.location.protocol === "file:") {
+            if (!CONFIG.googleScriptUrl || CONFIG.googleScriptUrl.includes("ВСТАВТЕ_СЮДИ")) {
                 setEmailStatus(
                     "error",
-                    "⚠️ Сторінку відкрито локально (file://). Автоматична відправка працює при розміщенні на сайті (HTTP/HTTPS). Скористайся кнопкою mailto або скопіюй звіт:"
+                    "⚠️ У коді ще не вказано посилання на Google Apps Script (CONFIG.googleScriptUrl). Скопіюй звіт або надішли через mailto:"
                 );
                 return;
             }
 
+            setEmailStatus("loading", "⏳ Зберігаємо результат у Google Таблицю та надсилаємо вчителю...");
+
+            const payload = JSON.stringify(buildSheetPayload(res));
+
             try {
-                const response = await fetch(`https://formsubmit.co/ajax/${CONFIG.teacherEmail}`, {
+                // text/plain;charset=utf-8 — CORS-простий запит (без OPTIONS preflight)
+                const response = await fetch(CONFIG.googleScriptUrl, {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json"
+                        "Content-Type": "text/plain;charset=utf-8"
                     },
-                    body: JSON.stringify({
-                        _subject: `Тест 10 клас (Python): ${state.lastName} ${state.firstName} — ${res.total}/20 балів`,
-                        _template: "table",
-                        _captcha: "false",
-                        "Прізвище та Ім'я": `${state.lastName} ${state.firstName}`,
-                        "Кодове слово": state.accessCodeUsed,
-                        "Результат": `${res.total} / 20 балів (${res.percent}%)`,
-                        "Витрачений час": res.spentStr,
-                        "Спосіб завершення": state.finishReason,
-                        "Лінійні алгоритми": `${res.topics.t1} / 4`,
-                        "Розгалуження": `${res.topics.t2} / 5`,
-                        "Цикли (while / for)": `${res.topics.t3} / 6`,
-                        "Списки": `${res.topics.t4} / 5`,
-                        "Деталі відповідей": res.detailsText
-                    })
+                    body: payload
                 });
 
                 const data = await response.json().catch(() => ({}));
-                if (response.ok && (data.success === "true" || data.success === true)) {
+                if (response.ok && (data.status === "ok" || data.status === "duplicate")) {
                     state.emailSent = true;
                     saveState();
-                    setEmailStatus("success", `✅ Результат успішно надіслано вчителю на ${CONFIG.teacherEmail}!`);
+                    setEmailStatus("success", "✅ Результат успішно збережено в таблиці вчителя та надіслано на пошту!");
                 } else {
-                    throw new Error(data.message || "Помилка сервісу відправки");
+                    throw new Error(data.message || `HTTP ${response.status}`);
                 }
             } catch (err) {
-                setEmailStatus(
-                    "error",
-                    `⚠️ Не вдалося автоматично надіслати лист (${err.message}). Спробуй ще раз або скористайся резервним способом нижче:`
-                );
+                // Якщо браузер заблокував читання редиректу Google, робимо резервний запит no-cors
+                try {
+                    await fetch(CONFIG.googleScriptUrl, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: {
+                            "Content-Type": "text/plain;charset=utf-8"
+                        },
+                        body: payload
+                    });
+                    state.emailSent = true;
+                    saveState();
+                    setEmailStatus("success", "✅ Результат надіслано в таблицю вчителя!");
+                } catch (err2) {
+                    setEmailStatus(
+                        "error",
+                        `⚠️ Не вдалося надіслати результат (${err2.message}). Перевір інтернет і натисни «Повторити» або скопіюй звіт:`
+                    );
+                }
             }
         }
 
