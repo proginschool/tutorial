@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Підсумковий тест з Python · 10 клас (20 балів)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Syntax highlighting colors matching course theme */
+        .hl-kw { color: #c586c0; font-weight: 700; }
+        .hl-fn { color: #dcdcaa; }
+        .hl-str { color: #ce9178; }
+        .hl-num { color: #b5cea8; }
+        .hl-bool { color: #569cd6; font-weight: 700; }
+        .hl-cmt { color: #6a9955; font-style: italic; }
+
+        /* Clickable code lines for bug-finding tasks */
+        .bug-line {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            border: 1px solid transparent;
+        }
+        .bug-line:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+        .bug-line.selected {
+            background-color: rgba(239, 68, 68, 0.28);
+            border-color: #f87171;
+        }
+        .bug-line .ln {
+            color: #6b7280;
+            user-select: none;
+            min-width: 1.25rem;
+            text-align: right;
+            font-size: 0.8rem;
+        }
+        .bug-line.selected .ln {
+            color: #fca5a5;
+            font-weight: 700;
+        }
+
+        /* Inline code input */
+        .code-blank {
+            background-color: #2d2d2d;
+            color: #fde047;
+            border: 2px solid #60a5fa;
+            border-radius: 0.375rem;
+            padding: 0.1rem 0.45rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            outline: none;
+            text-align: center;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .code-blank:focus {
+            border-color: #fde047;
+            box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.25);
+        }
+
+        /* Timer pulse */
+        @keyframes pulse-urgent {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .timer-urgent {
+            animation: pulse-urgent 1s ease-in-out infinite;
+        }
+
+        /* Option cards */
+        .opt-label {
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .opt-label:has(input:checked) {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+
+        /* Highlight active branch in simulator */
+        .sim-line {
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.25rem;
+            transition: background-color 0.2s ease;
+        }
+        .sim-line-hit {
+            background-color: rgba(250, 204, 21, 0.25);
+            border-left: 3px solid #facc15;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <!-- =====================================================================
+         ЕКРАН 1: ВХІД У ТЕСТ (ІМ'Я -> ПРІЗВИЩЕ -> КОДОВЕ СЛОВО)
+         ===================================================================== -->
+    <div id="start-screen" class="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+        <div class="w-full max-w-xl bg-white rounded-2xl shadow-xl border-t-4 border-indigo-600 p-6 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between">
+                <a href="index.html" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">← На головну</a>
+                <span class="text-xs font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">10 клас · Python</span>
+            </div>
+
+            <div class="text-center space-y-2">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Перевірний тест з програмування 💻</h1>
+                <p class="text-sm sm:text-base text-gray-600">
+                    Теми: <strong>Лінійні алгоритми</strong>, <strong>Розгалуження</strong>, <strong>Цикли</strong> та <strong>Списки</strong>.
+                </p>
+            </div>
+
+            <!-- Інформація про тест -->
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3">
+                    <div class="text-xl font-extrabold text-blue-700">18</div>
+                    <div class="text-xs text-gray-600 font-medium">завдань</div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3">
+                    <div class="text-xl font-extrabold text-emerald-700">20</div>
+                    <div class="text-xs text-gray-600 font-medium">балів макс.</div>
+                </div>
+                <div class="bg-amber-50 border border-amber-100 rounded-xl p-3">
+                    <div class="text-xl font-extrabold text-amber-700">25 хв</div>
+                    <div class="text-xs text-gray-600 font-medium">ліміт часу</div>
+                </div>
+            </div>
+
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl text-xs sm:text-sm text-amber-950 space-y-1">
+                <p><strong>Правила проходження:</strong></p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>Тест розрахований на ~20 хвилин, але таймер дає <strong>25 хвилин</strong> із запасом.</li>
+                    <li>Після завершення 25 хвилин тест <strong>автоматично зупиняється та закривається</strong>.</li>
+                    <li>У тесті є вибір однієї чи кількох відповідей, пошук помилок у коді, короткі відповіді та інтерактивні симуляції.</li>
+                    <li>Оцінка та дані автоматично надсилаються вчителю на пошту.</li>
+                </ul>
+            </div>
+
+            <!-- Форма входу -->
+            <form id="start-form" class="space-y-4" onsubmit="handleStartTest(event)">
+                <div>
+                    <label for="student-first-name" class="block text-sm font-bold text-gray-700 mb-1">1. Твоє ім'я</label>
+                    <input type="text" id="student-first-name" required minlength="2" maxlength="50"
+                           placeholder="Наприклад: Олександр"
+                           autocomplete="given-name"
+                           class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+                </div>
+
+                <div>
+                    <label for="student-last-name" class="block text-sm font-bold text-gray-700 mb-1">2. Твоє прізвище</label>
+                    <input type="text" id="student-last-name" required minlength="2" maxlength="50"
+                           placeholder="Наприклад: Коваленко"
+                           autocomplete="family-name"
+                           class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+                </div>
+
+                <div>
+                    <label for="access-code" class="block text-sm font-bold text-gray-700 mb-1">3. Кодове слово (надає вчитель)</label>
+                    <input type="text" id="access-code" required maxlength="40"
+                           placeholder="Введи кодове слово"
+                           autocomplete="off"
+                           class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-mono uppercase tracking-wider transition">
+                </div>
+
+                <div id="start-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm font-semibold px-4 py-2.5 rounded-xl"></div>
+
+                <button type="submit"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base py-3.5 px-6 rounded-xl shadow-lg hover:shadow-xl transition">
+                    🚀 Почати тестування (25 хв)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         ЕКРАН 2: АКТИВНИЙ ТЕСТ
+         ===================================================================== -->
+    <div id="test-screen" class="hidden">
+        <!-- Sticky Top Bar with Timer -->
+        <header class="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-md w-full px-4 py-3 border-b border-gray-200">
+            <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center shrink-0">10</div>
+                    <div class="truncate">
+                        <div id="header-student-name" class="font-bold text-sm sm:text-base text-gray-900 truncate">Учень</div>
+                        <div class="text-xs text-gray-500">Відповідей: <span id="answered-count" class="font-bold text-indigo-700">0</span> / 18</div>
+                    </div>
+                </div>
+
+                <div class="hidden md:flex items-center gap-2 flex-1 max-w-xs">
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div id="timer-badge" class="flex items-center gap-1.5 font-mono font-extrabold text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 shadow-inner">
+                        <span>⏱</span>
+                        <span id="timer-display">25:00</span>
+                    </div>
+                    <button type="button" onclick="confirmFinishTest()"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow transition">
+                        Завершити
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Questions Container -->
+        <main class="max-w-4xl mx-auto mt-8 px-4 space-y-10">
+
+            <!-- =============================================================
+                 БЛОК 1: ЛІНІЙНІ АЛГОРИТМИ (4 питання · 4 бали)
+                 ============================================================= -->
+            <section class="bg-white rounded-2xl shadow-lg border-t-4 border-blue-500 p-5 sm:p-8 space-y-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-3">
+                        <span class="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">1</span>
+                        Лінійні алгоритми ➡️
+                    </h2>
+                    <span class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">4 питання · 4 бали</span>
+                </div>
+
+                <!-- Q1: Single choice (// and %) -->
+                <div class="question-card space-y-3" data-q="q1">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">1. Що виведе ця програма?</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · 1 відповідь</span>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto"><code>a = <span class="hl-num">17</span>
+b = a // <span class="hl-num">5</span>
+c = a % <span class="hl-num">5</span>
+<span class="hl-fn">print</span>(b, c)</code></pre>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q1" value="3 2" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">3 2</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q1" value="3.4 2" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">3.4 2</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q1" value="2 3" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">2 3</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q1" value="3 4" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">3 4</code>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q2: Short text (trace variables) -->
+                <div class="question-card space-y-3" data-q="q2">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">2. Простеж виконання коду та запиши число, яке виведе програма:</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · Коротка відповідь</span>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto"><code>x = <span class="hl-num">4</span>
+y = x + <span class="hl-num">6</span>
+x = y * <span class="hl-num">2</span>
+<span class="hl-fn">print</span>(x)</code></pre>
+                    <div class="flex items-center gap-3">
+                        <label for="q2-input" class="text-sm font-semibold text-gray-700">Результат:</label>
+                        <input type="text" id="q2-input" placeholder="Введи число" oninput="onAnswerChange()"
+                               class="w-40 px-3.5 py-2 rounded-xl border-2 border-gray-300 focus:border-blue-500 outline-none font-mono font-bold text-sm">
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q3: Fill in the blank in code (int) -->
+                <div class="question-card space-y-3" data-q="q3">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">3. Впиши пропущену функцію, щоб зчитати <strong>ціле число</strong> з клавіатури:</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · Фрагмент коду</span>
+                    </div>
+                    <div class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto leading-8">
+                        <div>n = <input type="text" id="q3-input" class="code-blank w-20" placeholder="???" autocomplete="off" spellcheck="false" oninput="onAnswerChange()">(<span class="hl-fn">input</span>())</div>
+                        <div><span class="hl-fn">print</span>(n + <span class="hl-num">10</span>)</div>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q4: Multiple choice -->
+                <div class="question-card space-y-3" data-q="q4">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">4. Обери <strong>ВСІ</strong> правильні твердження про операції в Python:</h3>
+                        <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full shrink-0">1 бал · Кілька відповідей</span>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q4" value="a" onchange="onAnswerChange()">
+                            <span><code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">print("5" + "3")</code> виведе <code class="font-mono font-bold">53</code></span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q4" value="b" onchange="onAnswerChange()">
+                            <span>Вираз <code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">2 ** 3</code> дорівнює <code class="font-mono font-bold">8</code></span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q4" value="c" onchange="onAnswerChange()">
+                            <span>Функція <code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">input()</code> завжди автоматично повертає ціле число (<code class="font-mono">int</code>)</span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q4" value="d" onchange="onAnswerChange()">
+                            <span>Операція <code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">10 / 2</code> повертає дробове число <code class="font-mono font-bold">5.0</code></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 БЛОК 2: РОЗГАЛУЖЕННЯ (4 питання · 5 балів)
+                 ============================================================= -->
+            <section class="bg-white rounded-2xl shadow-lg border-t-4 border-purple-500 p-5 sm:p-8 space-y-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-3">
+                        <span class="bg-purple-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">2</span>
+                        Розгалуження (<code>if</code>, <code>elif</code>, <code>else</code>) 🔀
+                    </h2>
+                    <span class="text-xs font-bold bg-purple-100 text-purple-800 px-3 py-1 rounded-full">4 питання · 5 балів</span>
+                </div>
+
+                <!-- Q5: Click the buggy line -->
+                <div class="question-card space-y-3" data-q="q5">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">5. Натисни на рядок коду, у якому допущено <strong>синтаксичну помилку</strong>:</h3>
+                        <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full shrink-0">1 бал · Знайди баг</span>
+                    </div>
+                    <div id="q5-lines" class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-3 rounded-xl space-y-1">
+                        <div class="bug-line" onclick="selectBugLine('q5', 1)"><span class="ln">1</span><span>temp = <span class="hl-fn">int</span>(<span class="hl-fn">input</span>())</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q5', 2)"><span class="ln">2</span><span><span class="hl-kw">if</span> temp &gt; <span class="hl-num">0</span>:</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q5', 3)"><span class="ln">3</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(<span class="hl-str">"Тепло"</span>)</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q5', 4)"><span class="ln">4</span><span><span class="hl-kw">else</span> temp &lt;= <span class="hl-num">0</span>:</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q5', 5)"><span class="ln">5</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(<span class="hl-str">"Холодно"</span>)</span></div>
+                    </div>
+                    <div class="text-xs text-gray-500">Обраний рядок: <span id="q5-selected-label" class="font-bold text-purple-700">не обрано</span></div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q6: Fill in the blank (%) -->
+                <div class="question-card space-y-3" data-q="q6">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">6. Впиши пропущений оператор, щоб програма перевіряла, чи є число <code class="font-mono">n</code> <strong>парним</strong>:</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · Фрагмент коду</span>
+                    </div>
+                    <div class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto leading-8">
+                        <div>n = <span class="hl-fn">int</span>(<span class="hl-fn">input</span>())</div>
+                        <div><span class="hl-kw">if</span> n <input type="text" id="q6-input" class="code-blank w-14" placeholder="?" maxlength="4" autocomplete="off" spellcheck="false" oninput="onAnswerChange()"> <span class="hl-num">2</span> == <span class="hl-num">0</span>:</div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(<span class="hl-str">"Парне"</span>)</div>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q7: Single choice (logical and) -->
+                <div class="question-card space-y-3" data-q="q7">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">7. Що виведе програма з логічною умовою <code class="font-mono">and</code>?</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · 1 відповідь</span>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto"><code>age = <span class="hl-num">15</span>
+has_ticket = <span class="hl-bool">True</span>
+<span class="hl-kw">if</span> age &gt;= <span class="hl-num">12</span> <span class="hl-kw">and</span> has_ticket:
+    <span class="hl-fn">print</span>(<span class="hl-str">"Ласкаво просимо"</span>)
+<span class="hl-kw">else</span>:
+    <span class="hl-fn">print</span>(<span class="hl-str">"Вхід заборонено"</span>)</code></pre>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q7" value="welcome" onchange="onAnswerChange()">
+                            <span>Ласкаво просимо</span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q7" value="denied" onchange="onAnswerChange()">
+                            <span>Вхід заборонено</span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q7" value="nothing" onchange="onAnswerChange()">
+                            <span>Нічого не виведе</span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q7" value="error" onchange="onAnswerChange()">
+                            <span>Помилку виконання</span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q8: Interactive Simulation (2 points) -->
+                <div class="question-card bg-purple-50/60 border-2 border-purple-200 rounded-2xl p-4 sm:p-5 space-y-4" data-q="q8">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <h3 class="font-bold text-purple-950 text-base sm:text-lg">8. 🔬 Симуляція-тестування: знайди логічну помилку в програмі оцінювання</h3>
+                        <span class="text-xs font-extrabold text-purple-800 bg-purple-200 px-3 py-1 rounded-full shrink-0">2 бали · Симуляція</span>
+                    </div>
+                    <p class="text-sm text-gray-700">
+                        Програма має виводити <strong>«Відмінно»</strong> за 90–100 балів, <strong>«Задовільно»</strong> за 60–89 балів та <strong>«Не склав»</strong>, якщо менше 60.
+                        Протестуй код різними значеннями <code class="font-mono font-bold">score</code> у симуляторі нижче, щоб виявити баг!
+                    </p>
+
+                    <!-- Interactive Simulator Box -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                        <div class="md:col-span-7 bg-[#1e1e1e] text-gray-200 font-mono text-xs sm:text-sm p-4 rounded-xl space-y-1">
+                            <div id="sim8-l1" class="sim-line">score = <span class="hl-fn">int</span>(<span class="hl-fn">input</span>())</div>
+                            <div id="sim8-l2" class="sim-line"><span class="hl-kw">if</span> score &gt;= <span class="hl-num">60</span>:</div>
+                            <div id="sim8-l3" class="sim-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(<span class="hl-str">"Задовільно"</span>)</div>
+                            <div id="sim8-l4" class="sim-line"><span class="hl-kw">elif</span> score &gt;= <span class="hl-num">90</span>:</div>
+                            <div id="sim8-l5" class="sim-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(<span class="hl-str">"Відмінно"</span>)</div>
+                            <div id="sim8-l6" class="sim-line"><span class="hl-kw">else</span>:</div>
+                            <div id="sim8-l7" class="sim-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(<span class="hl-str">"Не склав"</span>)</div>
+                        </div>
+
+                        <div class="md:col-span-5 bg-white border border-purple-200 rounded-xl p-4 flex flex-col justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-bold uppercase text-purple-700 mb-2">Тестовий стенд</div>
+                                <div class="flex items-center gap-2">
+                                    <label for="sim8-input" class="text-xs font-mono font-bold">score =</label>
+                                    <input type="number" id="sim8-input" value="75" min="0" max="100"
+                                           class="w-20 px-2.5 py-1.5 rounded-lg border border-gray-300 font-mono font-bold text-sm text-center">
+                                    <button type="button" onclick="runSim8()"
+                                            class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm py-2 px-3 rounded-lg transition">
+                                        ▶ Тест
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                    <button type="button" onclick="quickSim8(45)" class="text-xs bg-gray-100 hover:bg-purple-100 px-2 py-1 rounded font-mono">45</button>
+                                    <button type="button" onclick="quickSim8(75)" class="text-xs bg-gray-100 hover:bg-purple-100 px-2 py-1 rounded font-mono">75</button>
+                                    <button type="button" onclick="quickSim8(95)" class="text-xs bg-gray-100 hover:bg-purple-100 px-2 py-1 rounded font-mono">95</button>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-gray-500 mb-1">Вивід програми:</div>
+                                <div id="sim8-output" class="bg-black text-green-400 font-mono text-sm px-3 py-2 rounded-lg min-h-[2.25rem] flex items-center">
+                                    Натисни «▶ Тест»
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sub-questions for Q8 -->
+                    <div class="bg-white rounded-xl p-4 border border-purple-200 space-y-4">
+                        <div class="space-y-2">
+                            <p class="text-sm font-bold text-gray-900">8А (1 бал). Введи будь-яке ціле число <code class="font-mono">score</code> (від 0 до 100), на якому програма видає <strong>неправильний</strong> результат:</p>
+                            <input type="number" id="q8a-input" min="0" max="100" placeholder="Наприклад: ..." oninput="onAnswerChange()"
+                                   class="w-44 px-3.5 py-2 rounded-xl border-2 border-gray-300 focus:border-purple-500 outline-none font-mono font-bold text-sm">
+                        </div>
+
+                        <div class="space-y-2">
+                            <p class="text-sm font-bold text-gray-900">8Б (1 бал). Як виправити цю логічну помилку?</p>
+                            <div class="space-y-2 text-sm">
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q8b" value="swap" onchange="onAnswerChange()">
+                                    <span>Поміняти умови місцями: спочатку перевіряти <code class="font-mono">score &gt;= 90</code>, а потім <code class="font-mono">elif score &gt;= 60</code></span>
+                                </label>
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q8b" value="else" onchange="onAnswerChange()">
+                                    <span>Замінити <code class="font-mono">elif</code> на <code class="font-mono">else</code></span>
+                                </label>
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q8b" value="eq" onchange="onAnswerChange()">
+                                    <span>Замінити знак <code class="font-mono">&gt;=</code> на <code class="font-mono">==</code></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 БЛОК 3: ЦИКЛИ while ТА for (5 питань · 6 балів)
+                 ============================================================= -->
+            <section class="bg-white rounded-2xl shadow-lg border-t-4 border-orange-500 p-5 sm:p-8 space-y-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-3">
+                        <span class="bg-orange-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">3</span>
+                        Цикли (<code>while</code> та <code>for</code>) 🔄
+                    </h2>
+                    <span class="text-xs font-bold bg-orange-100 text-orange-800 px-3 py-1 rounded-full">5 питань · 6 балів</span>
+                </div>
+
+                <!-- Q9: Single choice (range with step) -->
+                <div class="question-card space-y-3" data-q="q9">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">9. Які числа виведе цей цикл <code class="font-mono">for</code>?</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · 1 відповідь</span>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto"><code><span class="hl-kw">for</span> i <span class="hl-kw">in</span> <span class="hl-fn">range</span>(<span class="hl-num">2</span>, <span class="hl-num">10</span>, <span class="hl-num">3</span>):
+    <span class="hl-fn">print</span>(i, end=<span class="hl-str">" "</span>)</code></pre>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q9" value="2 5 8" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">2 5 8</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q9" value="2 5 8 10" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">2 5 8 10</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q9" value="2 4 6 8" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">2 4 6 8</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q9" value="3 6 9" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">3 6 9</code>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q10: Multiple choice (5 iterations) -->
+                <div class="question-card space-y-3" data-q="q10">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">10. Обери <strong>ВСІ</strong> заголовки циклів, які виконаються <strong>рівно 5 разів</strong>:</h3>
+                        <span class="text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full shrink-0">1 бал · Кілька відповідей</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q10" value="a" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">for i in range(5):</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q10" value="b" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">for i in range(1, 6):</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q10" value="c" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">for i in range(1, 5):</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q10" value="d" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">for i in range(0, 10, 2):</code>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q11: Fill in the blank (reverse range step) -->
+                <div class="question-card space-y-3" data-q="q11">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">11. Впиши пропущений крок, щоб цикл вивів зворотний відлік <code class="font-mono">5 4 3 2 1</code>:</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · Фрагмент коду</span>
+                    </div>
+                    <div class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto leading-8">
+                        <div><span class="hl-kw">for</span> i <span class="hl-kw">in</span> <span class="hl-fn">range</span>(<span class="hl-num">5</span>, <span class="hl-num">0</span>, <input type="text" id="q11-input" class="code-blank w-16" placeholder="?" maxlength="5" autocomplete="off" spellcheck="false" oninput="onAnswerChange()">):</div>
+                        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl-fn">print</span>(i, end=<span class="hl-str">" "</span>)</div>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q12: Click the buggy line (accumulator reset inside while) -->
+                <div class="question-card space-y-3" data-q="q12">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">12. Програма мала порахувати суму чисел від 1 до 5, але виводить <code class="font-mono">5</code> замість <code class="font-mono">15</code>. Натисни на рядок із помилкою:</h3>
+                        <span class="text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full shrink-0">1 бал · Знайди баг</span>
+                    </div>
+                    <div id="q12-lines" class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-3 rounded-xl space-y-1">
+                        <div class="bug-line" onclick="selectBugLine('q12', 1)"><span class="ln">1</span><span>i = <span class="hl-num">1</span></span></div>
+                        <div class="bug-line" onclick="selectBugLine('q12', 2)"><span class="ln">2</span><span><span class="hl-kw">while</span> i &lt;= <span class="hl-num">5</span>:</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q12', 3)"><span class="ln">3</span><span>&nbsp;&nbsp;&nbsp;&nbsp;s = <span class="hl-num">0</span></span></div>
+                        <div class="bug-line" onclick="selectBugLine('q12', 4)"><span class="ln">4</span><span>&nbsp;&nbsp;&nbsp;&nbsp;s = s + i</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q12', 5)"><span class="ln">5</span><span>&nbsp;&nbsp;&nbsp;&nbsp;i = i + <span class="hl-num">1</span></span></div>
+                        <div class="bug-line" onclick="selectBugLine('q12', 6)"><span class="ln">6</span><span><span class="hl-fn">print</span>(s)</span></div>
+                    </div>
+                    <div class="text-xs text-gray-500">Обраний рядок: <span id="q12-selected-label" class="font-bold text-orange-700">не обрано</span></div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q13: Interactive Simulation (while % 10 and // 10) - 2 points -->
+                <div class="question-card bg-orange-50/60 border-2 border-orange-200 rounded-2xl p-4 sm:p-5 space-y-4" data-q="q13">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <h3 class="font-bold text-orange-950 text-base sm:text-lg">13. 🔬 Симуляція циклу <code>while</code>: досліди алгоритм</h3>
+                        <span class="text-xs font-extrabold text-orange-800 bg-orange-200 px-3 py-1 rounded-full shrink-0">2 бали · Симуляція</span>
+                    </div>
+                    <p class="text-sm text-gray-700">
+                        Запусти покрокову симуляцію на тестових числах нижче, щоб зрозуміти, як працюють операції <code class="font-mono">% 10</code> та <code class="font-mono">// 10</code> у цьому циклі, а потім дай відповіді.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                        <div class="md:col-span-5 bg-[#1e1e1e] text-gray-200 font-mono text-xs sm:text-sm p-4 rounded-xl leading-relaxed">
+                            <div>n = <span class="hl-fn">int</span>(<span class="hl-fn">input</span>())</div>
+                            <div>s = <span class="hl-num">0</span></div>
+                            <div><span class="hl-kw">while</span> n &gt; <span class="hl-num">0</span>:</div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;s = s + n % <span class="hl-num">10</span></div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;n = n // <span class="hl-num">10</span></div>
+                            <div><span class="hl-fn">print</span>(s)</div>
+                        </div>
+
+                        <div class="md:col-span-7 bg-white border border-orange-200 rounded-xl p-4 space-y-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-bold uppercase text-orange-800">Протестувати на числі:</span>
+                                <button type="button" onclick="runSim13(25)" class="bg-orange-100 hover:bg-orange-200 text-orange-900 font-mono font-bold text-xs px-3 py-1.5 rounded-lg transition">n = 25</button>
+                                <button type="button" onclick="runSim13(104)" class="bg-orange-100 hover:bg-orange-200 text-orange-900 font-mono font-bold text-xs px-3 py-1.5 rounded-lg transition">n = 104</button>
+                                <button type="button" onclick="runSim13(53)" class="bg-orange-100 hover:bg-orange-200 text-orange-900 font-mono font-bold text-xs px-3 py-1.5 rounded-lg transition">n = 53</button>
+                            </div>
+                            <div id="sim13-trace" class="text-xs font-mono bg-gray-50 border border-gray-200 rounded-lg p-3 overflow-x-auto text-gray-600">
+                                Натисни будь-яку тестову кнопку вище, щоб побачити таблицю кроків циклу.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-4 border border-orange-200 space-y-4">
+                        <div class="space-y-2">
+                            <p class="text-sm font-bold text-gray-900">13А (1 бал). Що виведе ця програма, якщо ввести <code class="font-mono">n = 427</code>?</p>
+                            <input type="text" id="q13a-input" placeholder="Введи число" oninput="onAnswerChange()"
+                                   class="w-44 px-3.5 py-2 rounded-xl border-2 border-gray-300 focus:border-orange-500 outline-none font-mono font-bold text-sm">
+                        </div>
+
+                        <div class="space-y-2">
+                            <p class="text-sm font-bold text-gray-900">13Б (1 бал). Що саме обчислює цей алгоритм для будь-якого додатного числа <code class="font-mono">n</code>?</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q13b" value="sum_digits" onchange="onAnswerChange()">
+                                    <span>Суму цифр числа</span>
+                                </label>
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q13b" value="count_digits" onchange="onAnswerChange()">
+                                    <span>Кількість цифр у числі</span>
+                                </label>
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q13b" value="reverse" onchange="onAnswerChange()">
+                                    <span>Число, записане задом наперед</span>
+                                </label>
+                                <label class="opt-label flex items-center gap-3 p-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="q13b" value="max_digit" onchange="onAnswerChange()">
+                                    <span>Найбільшу цифру числа</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 БЛОК 4: СПИСКИ (5 питань · 5 балів)
+                 ============================================================= -->
+            <section class="bg-white rounded-2xl shadow-lg border-t-4 border-red-500 p-5 sm:p-8 space-y-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-3">
+                        <span class="bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow">4</span>
+                        Списки (Масиви) 📚
+                    </h2>
+                    <span class="text-xs font-bold bg-red-100 text-red-800 px-3 py-1 rounded-full">5 питань · 5 балів</span>
+                </div>
+
+                <!-- Q14: Short text (indexing & negative index) -->
+                <div class="question-card space-y-3" data-q="q14">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">14. Запиши число, яке виведе програма (пам'ятай про нумерацію з нуля та від'ємний індекс):</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · Коротка відповідь</span>
+                    </div>
+                    <pre class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto"><code>a = [<span class="hl-num">10</span>, <span class="hl-num">25</span>, <span class="hl-num">40</span>, <span class="hl-num">55</span>, <span class="hl-num">70</span>]
+<span class="hl-fn">print</span>(a[<span class="hl-num">1</span>] + a[-<span class="hl-num">1</span>])</code></pre>
+                    <div class="flex items-center gap-3">
+                        <label for="q14-input" class="text-sm font-semibold text-gray-700">Результат:</label>
+                        <input type="text" id="q14-input" placeholder="Введи число" oninput="onAnswerChange()"
+                               class="w-40 px-3.5 py-2 rounded-xl border-2 border-gray-300 focus:border-red-500 outline-none font-mono font-bold text-sm">
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q15: Single choice (slicing) -->
+                <div class="question-card space-y-3" data-q="q15">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">15. Дано список <code class="font-mono">nums = [5, 10, 15, 20, 25, 30]</code>. Що поверне зріз <code class="font-mono">nums[1:4]</code>?</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · 1 відповідь</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q15" value="10,15,20" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">[10, 15, 20]</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q15" value="5,10,15,20" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">[5, 10, 15, 20]</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q15" value="10,15,20,25" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">[10, 15, 20, 25]</code>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="q15" value="15,20,25" onchange="onAnswerChange()">
+                            <code class="font-mono font-bold">[15, 20, 25]</code>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q16: Fill in the blank (append) -->
+                <div class="question-card space-y-3" data-q="q16">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">16. Впиши назву методу, який додає елемент у <strong>кінець</strong> списку:</h3>
+                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">1 бал · Фрагмент коду</span>
+                    </div>
+                    <div class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-4 rounded-xl overflow-x-auto leading-8">
+                        <div>scores = [<span class="hl-num">80</span>, <span class="hl-num">90</span>]</div>
+                        <div>scores.<input type="text" id="q16-input" class="code-blank w-28" placeholder="метод" autocomplete="off" spellcheck="false" oninput="onAnswerChange()">(<span class="hl-num">100</span>)</div>
+                        <div><span class="hl-fn">print</span>(scores) <span class="hl-cmt"># [80, 90, 100]</span></div>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q17: Click the buggy line (IndexError) -->
+                <div class="question-card space-y-3" data-q="q17">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">17. Натисни на рядок, у якому виникне помилка <code class="font-mono text-red-700">IndexError</code> (вихід за межі списку):</h3>
+                        <span class="text-xs font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-full shrink-0">1 бал · Знайди баг</span>
+                    </div>
+                    <div id="q17-lines" class="bg-[#1e1e1e] text-gray-200 font-mono text-sm p-3 rounded-xl space-y-1">
+                        <div class="bug-line" onclick="selectBugLine('q17', 1)"><span class="ln">1</span><span>fruits = [<span class="hl-str">"яблуко"</span>, <span class="hl-str">"банан"</span>, <span class="hl-str">"груша"</span>]</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q17', 2)"><span class="ln">2</span><span><span class="hl-fn">print</span>(<span class="hl-fn">len</span>(fruits))</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q17', 3)"><span class="ln">3</span><span><span class="hl-fn">print</span>(fruits[<span class="hl-num">0</span>])</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q17', 4)"><span class="ln">4</span><span><span class="hl-fn">print</span>(fruits[<span class="hl-num">3</span>])</span></div>
+                        <div class="bug-line" onclick="selectBugLine('q17', 5)"><span class="ln">5</span><span><span class="hl-fn">print</span>(fruits[-<span class="hl-num">1</span>])</span></div>
+                    </div>
+                    <div class="text-xs text-gray-500">Обраний рядок: <span id="q17-selected-label" class="font-bold text-red-700">не обрано</span></div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Q18: Multiple choice (list functions & methods) -->
+                <div class="question-card space-y-3" data-q="q18">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">18. Дано список <code class="font-mono">a = [4, 1, 7, 2]</code>. Обери <strong>ВСІ</strong> правильні твердження:</h3>
+                        <span class="text-xs font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-full shrink-0">1 бал · Кілька відповідей</span>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q18" value="a" onchange="onAnswerChange()">
+                            <span><code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">len(a)</code> поверне <code class="font-mono font-bold">4</code></span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q18" value="b" onchange="onAnswerChange()">
+                            <span><code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">sum(a)</code> поверне <code class="font-mono font-bold">14</code></span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q18" value="c" onchange="onAnswerChange()">
+                            <span><code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">max(a)</code> поверне <code class="font-mono font-bold">7</code></span>
+                        </label>
+                        <label class="opt-label flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="q18" value="d" onchange="onAnswerChange()">
+                            <span><code class="font-mono bg-gray-100 px-1.5 py-0.5 rounded">a.pop()</code> видаляє <strong>перший</strong> елемент списку (<code class="font-mono">4</code>)</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bottom Submit Card -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 text-center space-y-4 border border-gray-200">
+                <p class="text-sm text-gray-600">
+                    Перевір свої відповіді перед відправкою. Після натискання кнопки тест буде закрито, а оцінка надіслана вчителю.
+                </p>
+                <button type="button" onclick="confirmFinishTest()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg py-3.5 px-8 rounded-xl shadow-lg hover:shadow-xl transition">
+                    ✅ Завершити тест та надіслати результат
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         ЕКРАН 3: ЗАВЕРШЕНИЙ / ЗАКРИТИЙ ТЕСТ + СТАТУС ВІДПРАВКИ НА ПОШТУ
+         ===================================================================== -->
+    <div id="result-screen" class="hidden min-h-screen flex flex-col items-center justify-center px-4 py-10">
+        <div class="w-full max-w-2xl bg-white rounded-2xl shadow-xl border-t-4 border-emerald-600 p-6 sm:p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <div id="res-icon" class="text-5xl">🎉</div>
+                <h1 id="res-title" class="text-2xl sm:text-3xl font-extrabold text-gray-900">Тест завершено!</h1>
+                <p id="res-subtitle" class="text-sm text-gray-600">Тест закрито. Твої результати зафіксовано.</p>
+            </div>
+
+            <!-- Картка учня та балу -->
+            <div class="bg-gradient-to-br from-indigo-50 to-emerald-50 border border-indigo-100 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-center sm:text-left space-y-1">
+                    <div class="text-xs font-bold uppercase tracking-wider text-gray-500">Учень</div>
+                    <div id="res-student" class="text-xl font-extrabold text-gray-900">—</div>
+                    <div id="res-meta" class="text-xs text-gray-600">Витрачений час: —</div>
+                </div>
+                <div class="text-center bg-white px-6 py-4 rounded-2xl shadow-sm border border-gray-200">
+                    <div class="text-xs font-bold uppercase text-gray-500">Твій результат</div>
+                    <div class="text-3xl sm:text-4xl font-extrabold text-emerald-700">
+                        <span id="res-score">0</span> <span class="text-lg text-gray-400">/ 20</span>
+                    </div>
+                    <div id="res-percent" class="text-xs font-bold text-gray-500">0%</div>
+                </div>
+            </div>
+
+            <!-- Розбивка по темах -->
+            <div class="space-y-2">
+                <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider">Результати за темами</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div class="flex items-center justify-between bg-blue-50 border border-blue-100 px-4 py-3 rounded-xl">
+                        <span class="font-semibold text-blue-950">1. Лінійні алгоритми</span>
+                        <span id="res-t1" class="font-mono font-extrabold text-blue-700">0 / 4</span>
+                    </div>
+                    <div class="flex items-center justify-between bg-purple-50 border border-purple-100 px-4 py-3 rounded-xl">
+                        <span class="font-semibold text-purple-950">2. Розгалуження</span>
+                        <span id="res-t2" class="font-mono font-extrabold text-purple-700">0 / 5</span>
+                    </div>
+                    <div class="flex items-center justify-between bg-orange-50 border border-orange-100 px-4 py-3 rounded-xl">
+                        <span class="font-semibold text-orange-950">3. Цикли (while / for)</span>
+                        <span id="res-t3" class="font-mono font-extrabold text-orange-700">0 / 6</span>
+                    </div>
+                    <div class="flex items-center justify-between bg-red-50 border border-red-100 px-4 py-3 rounded-xl">
+                        <span class="font-semibold text-red-950">4. Списки</span>
+                        <span id="res-t4" class="font-mono font-extrabold text-red-700">0 / 5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Статус відправки на пошту -->
+            <div id="email-status-box" class="rounded-xl p-4 border text-sm bg-blue-50 border-blue-200 text-blue-900">
+                <div id="email-status-text" class="font-semibold">⏳ Надсилаємо результат на olymp.proginschool@gmail.com...</div>
+                <div id="email-fallback-actions" class="hidden mt-3 flex flex-wrap gap-2">
+                    <button type="button" onclick="sendResultEmail()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition">
+                        🔄 Повторити відправку
+                    </button>
+                    <a id="mailto-fallback-link" href="#" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition">
+                        ✉️ Надіслати через пошту (mailto)
+                    </a>
+                    <button type="button" onclick="copyReportToClipboard()" class="bg-gray-700 hover:bg-gray-800 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition">
+                        📋 Скопіювати звіт
+                    </button>
+                </div>
+            </div>
+
+            <!-- Кнопка для вчителя (скинути сесію на комп'ютері класу) -->
+            <div class="pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                <a href="index.html" class="font-semibold text-indigo-600 hover:text-indigo-800">← Повернутися до курсу</a>
+                <button type="button" onclick="teacherResetSession()" class="text-gray-400 hover:text-gray-700 underline">
+                    Скинути сесію (для вчителя)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка підтвердження завершення -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[70] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <h3 class="text-xl font-extrabold text-gray-900">Завершити тестування?</h3>
+            <p id="confirm-modal-text" class="text-sm text-gray-600">
+                Після підтвердження ти більше не зможеш змінювати відповіді, а результат одразу надійде вчителю.
+            </p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeConfirmModal()"
+                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-sm transition">
+                    Повернутися
+                </button>
+                <button type="button" onclick="finishTest('Завершено учнем')"
+                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
+                    Так, завершити
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // НАЛАШТУВАННЯ ТЕСТУ (Вчитель може легко змінити ці параметри)
+        // =========================================================================
+        const CONFIG = {
+            teacherEmail: "olymp.proginschool@gmail.com",
+            accessCode: "PYTHON10",          // Кодове слово для початку тесту (регістр не важливий)
+            teacherResetCode: "TEACHER10",   // Пароль вчителя для скидання завершеного тесту на цьому ПК
+            durationMinutes: 25,             // Тривалість таймера у хвилинах (25 хв)
+            storageKey: "py_test_10_grade_v1"
+        };
+
+        // =========================================================================
+        // СТАН СЕСІЇ
+        // =========================================================================
+        let state = {
+            started: false,
+            finished: false,
+            firstName: "",
+            lastName: "",
+            accessCodeUsed: "",
+            startTime: null,
+            endTime: null,
+            finishTime: null,
+            finishReason: "",
+            bugSelections: { q5: null, q12: null, q17: null },
+            result: null,
+            emailSent: false
+        };
+
+        let timerInterval = null;
+
+        // =========================================================================
+        // ІНІЦІАЛІЗАЦІЯ ТА ВІДНОВЛЕННЯ СЕСІЇ
+        // =========================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            const saved = localStorage.getItem(CONFIG.storageKey);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                    if (state.finished && state.result) {
+                        showResultScreen(state.result);
+                        if (!state.emailSent) {
+                            sendResultEmail();
+                        } else {
+                            setEmailStatus("success", `✅ Результат уже надіслано на ${CONFIG.teacherEmail}.`);
+                        }
+                        return;
+                    }
+                    if (state.started && state.endTime) {
+                        restoreAnswersFromStorage();
+                        enterTestView();
+                        if (Date.now() >= state.endTime) {
+                            finishTest("Час вичерпано (25:00)");
+                        }
+                        return;
+                    }
+                } catch (e) {
+                    localStorage.removeItem(CONFIG.storageKey);
+                }
+            }
+        });
+
+        function saveState() {
+            const payload = {
+                ...state,
+                draftAnswers: collectRawAnswers()
+            };
+            localStorage.setItem(CONFIG.storageKey, JSON.stringify(payload));
+        }
+
+        // =========================================================================
+        // ЕКРАН ВХОДУ
+        // =========================================================================
+        function handleStartTest(event) {
+            event.preventDefault();
+            const firstName = document.getElementById("student-first-name").value.trim();
+            const lastName = document.getElementById("student-last-name").value.trim();
+            const code = document.getElementById("access-code").value.trim();
+            const errBox = document.getElementById("start-error");
+
+            if (firstName.length < 2 || lastName.length < 2) {
+                errBox.textContent = "Будь ласка, введи коректні ім'я та прізвище.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            if (code.toUpperCase() !== CONFIG.accessCode.toUpperCase()) {
+                errBox.textContent = "Невірне кодове слово! Уточни його у вчителя.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            errBox.classList.add("hidden");
+            const now = Date.now();
+            state.started = true;
+            state.finished = false;
+            state.firstName = firstName;
+            state.lastName = lastName;
+            state.accessCodeUsed = code.toUpperCase();
+            state.startTime = now;
+            state.endTime = now + CONFIG.durationMinutes * 60 * 1000;
+            state.bugSelections = { q5: null, q12: null, q17: null };
+
+            saveState();
+            enterTestView();
+        }
+
+        function enterTestView() {
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("test-screen").classList.remove("hidden");
+            document.getElementById("header-student-name").textContent = `${state.firstName} ${state.lastName}`;
+            window.scrollTo({ top: 0, behavior: "instant" });
+
+            updateProgress();
+            startTimer();
+        }
+
+        // =========================================================================
+        // ТАЙМЕР (25 ХВИЛИН + АВТОЗАКРИТТЯ)
+        // =========================================================================
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const remainingMs = state.endTime - Date.now();
+            const display = document.getElementById("timer-display");
+            const badge = document.getElementById("timer-badge");
+
+            if (remainingMs <= 0) {
+                display.textContent = "00:00";
+                clearInterval(timerInterval);
+                if (!state.finished) {
+                    finishTest("Час вичерпано (25:00)");
+                }
+                return;
+            }
+
+            const totalSeconds = Math.ceil(remainingMs / 1000);
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            display.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+            // Visual warnings
+            badge.classList.remove("bg-indigo-50", "text-indigo-800", "border-indigo-200",
+                                   "bg-amber-100", "text-amber-900", "border-amber-300",
+                                   "bg-red-100", "text-red-700", "border-red-400", "timer-urgent");
+            if (totalSeconds <= 60) {
+                badge.classList.add("bg-red-100", "text-red-700", "border-red-400", "timer-urgent");
+            } else if (totalSeconds <= 300) {
+                badge.classList.add("bg-amber-100", "text-amber-900", "border-amber-300");
+            } else {
+                badge.classList.add("bg-indigo-50", "text-indigo-800", "border-indigo-200");
+            }
+        }
+
+        // =========================================================================
+        // ІНТЕРАКТИВНІ ЕЛЕМЕНТИ (КЛІК ПО РЯДКУ + СИМУЛЯЦІЇ)
+        // =========================================================================
+        function selectBugLine(qId, lineNum) {
+            if (state.finished) return;
+            state.bugSelections[qId] = lineNum;
+            const container = document.getElementById(`${qId}-lines`);
+            const lines = container.querySelectorAll(".bug-line");
+            lines.forEach((el, idx) => {
+                el.classList.toggle("selected", idx + 1 === lineNum);
+            });
+            document.getElementById(`${qId}-selected-label`).textContent = `рядок ${lineNum}`;
+            onAnswerChange();
+        }
+
+        // Симулятор Q8 (Розгалуження)
+        function quickSim8(val) {
+            document.getElementById("sim8-input").value = val;
+            runSim8();
+        }
+
+        function runSim8() {
+            const raw = document.getElementById("sim8-input").value;
+            const score = parseInt(raw, 10);
+            const out = document.getElementById("sim8-output");
+
+            for (let i = 1; i <= 7; i++) {
+                document.getElementById(`sim8-l${i}`).classList.remove("sim-line-hit");
+            }
+
+            if (isNaN(score)) {
+                out.textContent = "Введи ціле число!";
+                return;
+            }
+
+            document.getElementById("sim8-l1").classList.add("sim-line-hit");
+            if (score >= 60) {
+                document.getElementById("sim8-l2").classList.add("sim-line-hit");
+                document.getElementById("sim8-l3").classList.add("sim-line-hit");
+                out.textContent = "Задовільно";
+            } else if (score >= 90) {
+                document.getElementById("sim8-l4").classList.add("sim-line-hit");
+                document.getElementById("sim8-l5").classList.add("sim-line-hit");
+                out.textContent = "Відмінно";
+            } else {
+                document.getElementById("sim8-l6").classList.add("sim-line-hit");
+                document.getElementById("sim8-l7").classList.add("sim-line-hit");
+                out.textContent = "Не склав";
+            }
+        }
+
+        // Симулятор Q13 (Цикл while % 10 та // 10)
+        function runSim13(startN) {
+            let n = startN;
+            let s = 0;
+            let step = 0;
+            let rows = "";
+
+            while (n > 0 && step < 10) {
+                step++;
+                const digit = n % 10;
+                const newS = s + digit;
+                const newN = Math.floor(n / 10);
+                rows += `<tr class="border-t border-gray-200">
+                    <td class="py-1 px-2 text-center">${step}</td>
+                    <td class="py-1 px-2 text-center">${n}</td>
+                    <td class="py-1 px-2 text-center text-orange-700 font-bold">${digit}</td>
+                    <td class="py-1 px-2 text-center text-emerald-700 font-bold">${s} + ${digit} = ${newS}</td>
+                    <td class="py-1 px-2 text-center text-blue-700">${newN}</td>
+                </tr>`;
+                s = newS;
+                n = newN;
+            }
+
+            document.getElementById("sim13-trace").innerHTML = `
+                <div class="mb-1.5 font-sans text-xs font-bold text-gray-700">Трасування для <code class="font-mono">n = ${startN}</code>:</div>
+                <table class="w-full text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-orange-100 text-orange-950">
+                            <th class="py-1 px-2">Крок</th>
+                            <th class="py-1 px-2">n</th>
+                            <th class="py-1 px-2">n % 10</th>
+                            <th class="py-1 px-2">s</th>
+                            <th class="py-1 px-2">n // 10</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <div class="mt-2 font-sans text-xs font-bold text-emerald-800">Вивід <code class="font-mono">print(s)</code> ➔ <span class="font-mono text-sm">${s}</span></div>
+            `;
+        }
+
+        // =========================================================================
+        // ЗБІР ТА ВІДНОВЛЕННЯ ВІДПОВІДЕЙ + ПРОГРЕС
+        // =========================================================================
+        function getRadio(name) {
+            const checked = document.querySelector(`input[name="${name}"]:checked`);
+            return checked ? checked.value : "";
+        }
+
+        function getCheckboxes(name) {
+            return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`))
+                .map(el => el.value)
+                .sort();
+        }
+
+        function collectRawAnswers() {
+            return {
+                q1: getRadio("q1"),
+                q2: document.getElementById("q2-input").value.trim(),
+                q3: document.getElementById("q3-input").value.trim(),
+                q4: getCheckboxes("q4"),
+                q5: state.bugSelections.q5,
+                q6: document.getElementById("q6-input").value.trim(),
+                q7: getRadio("q7"),
+                q8a: document.getElementById("q8a-input").value.trim(),
+                q8b: getRadio("q8b"),
+                q9: getRadio("q9"),
+                q10: getCheckboxes("q10"),
+                q11: document.getElementById("q11-input").value.trim(),
+                q12: state.bugSelections.q12,
+                q13a: document.getElementById("q13a-input").value.trim(),
+                q13b: getRadio("q13b"),
+                q14: document.getElementById("q14-input").value.trim(),
+                q15: getRadio("q15"),
+                q16: document.getElementById("q16-input").value.trim(),
+                q17: state.bugSelections.q17,
+                q18: getCheckboxes("q18")
+            };
+        }
+
+        function restoreAnswersFromStorage() {
+            const saved = JSON.parse(localStorage.getItem(CONFIG.storageKey) || "{}");
+            const d = saved.draftAnswers;
+            if (!d) return;
+
+            const setRadio = (name, val) => {
+                if (!val) return;
+                const el = document.querySelector(`input[name="${name}"][value="${CSS.escape(val)}"]`);
+                if (el) el.checked = true;
+            };
+            const setChecks = (name, vals) => {
+                if (!Array.isArray(vals)) return;
+                vals.forEach(v => {
+                    const el = document.querySelector(`input[name="${name}"][value="${CSS.escape(v)}"]`);
+                    if (el) el.checked = true;
+                });
+            };
+
+            setRadio("q1", d.q1);
+            if (d.q2) document.getElementById("q2-input").value = d.q2;
+            if (d.q3) document.getElementById("q3-input").value = d.q3;
+            setChecks("q4", d.q4);
+            if (d.q5) selectBugLine("q5", d.q5);
+            if (d.q6) document.getElementById("q6-input").value = d.q6;
+            setRadio("q7", d.q7);
+            if (d.q8a) document.getElementById("q8a-input").value = d.q8a;
+            setRadio("q8b", d.q8b);
+            setRadio("q9", d.q9);
+            setChecks("q10", d.q10);
+            if (d.q11) document.getElementById("q11-input").value = d.q11;
+            if (d.q12) selectBugLine("q12", d.q12);
+            if (d.q13a) document.getElementById("q13a-input").value = d.q13a;
+            setRadio("q13b", d.q13b);
+            if (d.q14) document.getElementById("q14-input").value = d.q14;
+            setRadio("q15", d.q15);
+            if (d.q16) document.getElementById("q16-input").value = d.q16;
+            if (d.q17) selectBugLine("q17", d.q17);
+            setChecks("q18", d.q18);
+        }
+
+        function countAnswered(a) {
+            let c = 0;
+            if (a.q1) c++;
+            if (a.q2) c++;
+            if (a.q3) c++;
+            if (a.q4.length > 0) c++;
+            if (a.q5 !== null) c++;
+            if (a.q6) c++;
+            if (a.q7) c++;
+            if (a.q8a || a.q8b) c++;
+            if (a.q9) c++;
+            if (a.q10.length > 0) c++;
+            if (a.q11) c++;
+            if (a.q12 !== null) c++;
+            if (a.q13a || a.q13b) c++;
+            if (a.q14) c++;
+            if (a.q15) c++;
+            if (a.q16) c++;
+            if (a.q17 !== null) c++;
+            if (a.q18.length > 0) c++;
+            return c;
+        }
+
+        function onAnswerChange() {
+            if (state.finished) return;
+            updateProgress();
+            saveState();
+        }
+
+        function updateProgress() {
+            const ans = collectRawAnswers();
+            const count = countAnswered(ans);
+            document.getElementById("answered-count").textContent = count;
+            document.getElementById("progress-bar").style.width = `${Math.round((count / 18) * 100)}%`;
+        }
+
+        // =========================================================================
+        // ЗАВЕРШЕННЯ ТА ОЦІНЮВАННЯ (20 БАЛІВ)
+        // =========================================================================
+        function confirmFinishTest() {
+            const count = countAnswered(collectRawAnswers());
+            const modalText = document.getElementById("confirm-modal-text");
+            if (count < 18) {
+                modalText.textContent = `Ти дав відповіді на ${count} із 18 завдань. Впевнений, що хочеш завершити тест зараз? Після завершення редагування буде закрито.`;
+            } else {
+                modalText.textContent = "Усі 18 завдань заповнено! Завершити тест та надіслати результат вчителю?";
+            }
+            document.getElementById("confirm-modal").classList.remove("hidden");
+        }
+
+        function closeConfirmModal() {
+            document.getElementById("confirm-modal").classList.add("hidden");
+        }
+
+        function arraysEqual(a, b) {
+            return a.length === b.length && a.every((v, i) => v === b[i]);
+        }
+
+        function gradeTest(ans) {
+            const details = [];
+            let t1 = 0, t2 = 0, t3 = 0, t4 = 0;
+
+            const record = (id, topic, ok, maxPts, given) => {
+                const pts = ok ? maxPts : 0;
+                if (topic === 1) t1 += pts;
+                if (topic === 2) t2 += pts;
+                if (topic === 3) t3 += pts;
+                if (topic === 4) t4 += pts;
+                details.push(`${id}: ${ok ? "OK" : "X"} (${pts}/${maxPts}) [відп: ${given || "—"}]`);
+            };
+
+            // Тема 1: Лінійні алгоритми (4 бали)
+            record("Q1", 1, ans.q1 === "3 2", 1, ans.q1);
+            record("Q2", 1, ans.q2.replace(/\s+/g, "") === "20", 1, ans.q2);
+            record("Q3", 1, ans.q3.replace(/\s+/g, "") === "int", 1, ans.q3);
+            record("Q4", 1, arraysEqual(ans.q4, ["a", "b", "d"]), 1, ans.q4.join(","));
+
+            // Тема 2: Розгалуження (5 балів)
+            record("Q5", 2, ans.q5 === 4, 1, ans.q5 ? `рядок ${ans.q5}` : "");
+            record("Q6", 2, ans.q6.replace(/\s+/g, "") === "%", 1, ans.q6);
+            record("Q7", 2, ans.q7 === "welcome", 1, ans.q7);
+            const q8aNum = parseInt(ans.q8a, 10);
+            const q8aOk = !isNaN(q8aNum) && String(q8aNum) === ans.q8a.trim() && q8aNum >= 90 && q8aNum <= 100;
+            record("Q8А", 2, q8aOk, 1, ans.q8a);
+            record("Q8Б", 2, ans.q8b === "swap", 1, ans.q8b);
+
+            // Тема 3: Цикли (6 балів)
+            record("Q9", 3, ans.q9 === "2 5 8", 1, ans.q9);
+            record("Q10", 3, arraysEqual(ans.q10, ["a", "b", "d"]), 1, ans.q10.join(","));
+            record("Q11", 3, ans.q11.replace(/\s+/g, "") === "-1", 1, ans.q11);
+            record("Q12", 3, ans.q12 === 3, 1, ans.q12 ? `рядок ${ans.q12}` : "");
+            record("Q13А", 3, ans.q13a.replace(/\s+/g, "") === "13", 1, ans.q13a);
+            record("Q13Б", 3, ans.q13b === "sum_digits", 1, ans.q13b);
+
+            // Тема 4: Списки (5 балів)
+            record("Q14", 4, ans.q14.replace(/\s+/g, "") === "95", 1, ans.q14);
+            record("Q15", 4, ans.q15 === "10,15,20", 1, ans.q15);
+            record("Q16", 4, ans.q16.replace(/\s+/g, "") === "append", 1, ans.q16);
+            record("Q17", 4, ans.q17 === 4, 1, ans.q17 ? `рядок ${ans.q17}` : "");
+            record("Q18", 4, arraysEqual(ans.q18, ["a", "b", "c"]), 1, ans.q18.join(","));
+
+            const total = t1 + t2 + t3 + t4;
+            const percent = Math.round((total / 20) * 100);
+            const elapsedSec = Math.min(
+                CONFIG.durationMinutes * 60,
+                Math.max(1, Math.round((Date.now() - state.startTime) / 1000))
+            );
+            const spentStr = `${Math.floor(elapsedSec / 60)} хв ${String(elapsedSec % 60).padStart(2, "0")} сек`;
+
+            return {
+                total,
+                max: 20,
+                percent,
+                topics: { t1, t2, t3, t4 },
+                spentStr,
+                detailsText: details.join("\n")
+            };
+        }
+
+        function finishTest(reason) {
+            if (state.finished) return;
+            closeConfirmModal();
+            if (timerInterval) clearInterval(timerInterval);
+
+            const ans = collectRawAnswers();
+            const res = gradeTest(ans);
+
+            state.finished = true;
+            state.finishTime = Date.now();
+            state.finishReason = reason;
+            state.result = res;
+
+            // Lock all inputs in test screen
+            document.querySelectorAll("#test-screen input, #test-screen button").forEach(el => {
+                el.disabled = true;
+            });
+
+            saveState();
+            showResultScreen(res);
+            sendResultEmail();
+        }
+
+        function showResultScreen(res) {
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("test-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "instant" });
+
+            const isTimeout = state.finishReason.includes("Час вичерпано");
+            document.getElementById("res-icon").textContent = isTimeout ? "⏰" : "🎉";
+            document.getElementById("res-title").textContent = isTimeout ? "Час тестування вичерпано!" : "Тест завершено!";
+            document.getElementById("res-subtitle").textContent = `${state.finishReason}. Доступ до редагування закрито.`;
+
+            document.getElementById("res-student").textContent = `${state.lastName} ${state.firstName}`;
+            document.getElementById("res-meta").textContent = `Витрачений час: ${res.spentStr} · Кодове слово: ${state.accessCodeUsed}`;
+            document.getElementById("res-score").textContent = res.total;
+            document.getElementById("res-percent").textContent = `${res.percent}% правильних`;
+
+            document.getElementById("res-t1").textContent = `${res.topics.t1} / 4`;
+            document.getElementById("res-t2").textContent = `${res.topics.t2} / 5`;
+            document.getElementById("res-t3").textContent = `${res.topics.t3} / 6`;
+            document.getElementById("res-t4").textContent = `${res.topics.t4} / 5`;
+
+            // Prepare mailto fallback link
+            const subject = encodeURIComponent(`Тест Python 10 клас: ${state.lastName} ${state.firstName} — ${res.total}/20`);
+            const body = encodeURIComponent(buildPlainReport(res));
+            document.getElementById("mailto-fallback-link").href = `mailto:${CONFIG.teacherEmail}?subject=${subject}&body=${body}`;
+        }
+
+        function buildPlainReport(res) {
+            return [
+                `Учень: ${state.lastName} ${state.firstName}`,
+                `Кодове слово: ${state.accessCodeUsed}`,
+                `Оцінка: ${res.total} / 20 балів (${res.percent}%)`,
+                `Витрачений час: ${res.spentStr}`,
+                `Завершення: ${state.finishReason}`,
+                `Дата: ${new Date(state.finishTime || Date.now()).toLocaleString("uk-UA")}`,
+                ``,
+                `За темами:`,
+                `- Лінійні алгоритми: ${res.topics.t1}/4`,
+                `- Розгалуження: ${res.topics.t2}/5`,
+                `- Цикли (while / for): ${res.topics.t3}/6`,
+                `- Списки: ${res.topics.t4}/5`,
+                ``,
+                `Деталі відповідей:`,
+                res.detailsText
+            ].join("\n");
+        }
+
+        // =========================================================================
+        // ВІДПРАВКА РЕЗУЛЬТАТІВ НА olymp.proginschool@gmail.com (FormSubmit AJAX)
+        // =========================================================================
+        function setEmailStatus(type, message) {
+            const box = document.getElementById("email-status-box");
+            const txt = document.getElementById("email-status-text");
+            const fallback = document.getElementById("email-fallback-actions");
+
+            box.classList.remove("bg-blue-50", "border-blue-200", "text-blue-900",
+                                 "bg-emerald-50", "border-emerald-200", "text-emerald-900",
+                                 "bg-amber-50", "border-amber-300", "text-amber-950");
+
+            txt.textContent = message;
+            if (type === "loading") {
+                box.classList.add("bg-blue-50", "border-blue-200", "text-blue-900");
+                fallback.classList.add("hidden");
+            } else if (type === "success") {
+                box.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-900");
+                fallback.classList.add("hidden");
+            } else {
+                box.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+                fallback.classList.remove("hidden");
+            }
+        }
+
+        async function sendResultEmail() {
+            const res = state.result;
+            if (!res) return;
+
+            setEmailStatus("loading", `⏳ Надсилаємо результат на ${CONFIG.teacherEmail}...`);
+
+            // FormSubmit requires HTTP/HTTPS origin
+            if (window.location.protocol === "file:") {
+                setEmailStatus(
+                    "error",
+                    "⚠️ Сторінку відкрито локально (file://). Автоматична відправка працює при розміщенні на сайті (HTTP/HTTPS). Скористайся кнопкою mailto або скопіюй звіт:"
+                );
+                return;
+            }
+
+            try {
+                const response = await fetch(`https://formsubmit.co/ajax/${CONFIG.teacherEmail}`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        _subject: `Тест 10 клас (Python): ${state.lastName} ${state.firstName} — ${res.total}/20 балів`,
+                        _template: "table",
+                        _captcha: "false",
+                        "Прізвище та Ім'я": `${state.lastName} ${state.firstName}`,
+                        "Кодове слово": state.accessCodeUsed,
+                        "Результат": `${res.total} / 20 балів (${res.percent}%)`,
+                        "Витрачений час": res.spentStr,
+                        "Спосіб завершення": state.finishReason,
+                        "Лінійні алгоритми": `${res.topics.t1} / 4`,
+                        "Розгалуження": `${res.topics.t2} / 5`,
+                        "Цикли (while / for)": `${res.topics.t3} / 6`,
+                        "Списки": `${res.topics.t4} / 5`,
+                        "Деталі відповідей": res.detailsText
+                    })
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (response.ok && (data.success === "true" || data.success === true)) {
+                    state.emailSent = true;
+                    saveState();
+                    setEmailStatus("success", `✅ Результат успішно надіслано вчителю на ${CONFIG.teacherEmail}!`);
+                } else {
+                    throw new Error(data.message || "Помилка сервісу відправки");
+                }
+            } catch (err) {
+                setEmailStatus(
+                    "error",
+                    `⚠️ Не вдалося автоматично надіслати лист (${err.message}). Спробуй ще раз або скористайся резервним способом нижче:`
+                );
+            }
+        }
+
+        function copyReportToClipboard() {
+            if (!state.result) return;
+            navigator.clipboard.writeText(buildPlainReport(state.result)).then(() => {
+                alert("Звіт скопійовано! Можеш надіслати його вчителю.");
+            });
+        }
+
+        function teacherResetSession() {
+            const pwd = prompt("Введіть пароль вчителя для скидання сесії на цьому пристрої:");
+            if (pwd && pwd.trim().toUpperCase() === CONFIG.teacherResetCode.toUpperCase()) {
+                localStorage.removeItem(CONFIG.storageKey);
+                window.location.reload();
+            } else if (pwd !== null) {
+                alert("Невірний пароль вчителя.");
+            }
+        }
+    </script>
+</body>
+</html>
